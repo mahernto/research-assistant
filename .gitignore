@@ -4,6 +4,11 @@ data/txt/
 # data/chunks/ contiene el índice de fragmentos y la caché de lemas (chunk_lemmas.jsonl)
 data/chunks/
 
+# Hito 2: embeddings y base vectorial (se regeneran con src/dense.py build)
+data/embeddings/
+data/chroma/
+data/logs/
+
 # Metadatos de la API y formato anterior de los fragmentos
 data/candidates.jsonl
 data/candidates.jsonl.partial

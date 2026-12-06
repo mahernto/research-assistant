@@ -1,4 +1,4 @@
-# Dependencias de milestone_1.ipynb y corpus_builder.py (ejecución local)
+# Dependencias de los notebooks, corpus_builder.py y los módulos de src/ (ejecución local)
 # Recomendado: Python 3.11 o 3.12 (gensim/spacy/pymupdf pueden no tener
 # ruedas precompiladas para versiones muy recientes como 3.14).
 #
@@ -22,6 +22,12 @@ pymupdf
 spacy
 gensim
 bm25s
+
+# Hito 2: recuperación densa
+torch
+sentence-transformers
+chromadb
+tabulate
 
 # Jupyter
 jupyter
