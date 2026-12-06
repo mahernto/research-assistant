@@ -10,7 +10,7 @@ Proyecto final de **Procesamiento del Lenguaje Natural** (Máster en IA Aplicada
 
 | Hito | Contenido | Notebook | Estado |
 |---|---|---|---|
-| 1 | Corpus, preprocesado con spaCy, consultas de evaluación y baselines dispersos (TF-IDF, BM25) | `milestone_1.ipynb` | Hecho |
+| 1 | Corpus, preprocesado con spaCy, consultas de evaluación y baselines dispersos (TF-IDF, BM25) | `milestone1/milestone_1.ipynb` | Hecho |
 | 2 | Sistema RAG: recuperación densa + LLM de pesos abiertos, comparado con el Hito 1 | — | Pendiente |
 | 3 | Extensión: modelado de tópicos o LoRA/QLoRA | — | Pendiente |
 
@@ -23,7 +23,7 @@ Proyecto final de **Procesamiento del Lenguaje Natural** (Máster en IA Aplicada
 | TF-IDF + coseno | 0,389 | 0,481 | 0,281 |
 | BM25 | **0,574** | **0,685** | **0,502** |
 
-BM25 supera a TF-IDF en los cinco temas. Detalle, análisis de errores y limitaciones en [MILESTONE_1.md](MILESTONE_1.md).
+BM25 supera a TF-IDF en los cinco temas. Detalle, análisis de errores y limitaciones en [MILESTONE_1.md](milestone1/MILESTONE_1.md).
 
 ## Cómo ejecutarlo
 
@@ -59,7 +59,7 @@ python -m spacy download en_core_web_sm
 
 ### 3. Notebook
 
-Abrir `milestone_1.ipynb` y seleccionar el kernel de `.venv` en Jupyter o VS Code. Los parámetros de ejecución (`SMOKE_TEST`, `REGENERATE_QUERIES`) se explican al principio del notebook.
+Abrir `milestone1/milestone_1.ipynb` y seleccionar el kernel de `.venv` en Jupyter o VS Code. Los parámetros de ejecución (`SMOKE_TEST`, `REGENERATE_QUERIES`) se explican al principio del notebook.
 
 Las consultas guardadas en `data/queries/` se reutilizan, así que no se vuelven a generar. Los pasos largos se guardan en disco y se reutilizan; para recalcular uno, borrad su archivo (por ejemplo, `data/chunks/chunk_lemmas.jsonl` para repetir la lematización).
 
@@ -78,8 +78,9 @@ La primera celda de código del notebook instala las dependencias automáticamen
 
 ```
 research-assistant/
-├── milestone_1.ipynb                  # notebook del Hito 1                              [git]
-├── MILESTONE_1.md                     # resumen de una página del Hito 1                 [git]
+├── milestone1/
+│   ├── milestone_1.ipynb              # notebook del Hito 1                              [git]
+│   └── MILESTONE_1.md                 # resumen de una página del Hito 1                 [git]
 ├── README.md
 ├── requirements.txt
 ├── src/
