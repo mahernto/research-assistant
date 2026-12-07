@@ -1,0 +1,32 @@
+{"qid": "dev_q09", "query": "I am researching ways to make self-driving cars more reliable and trustworthy in complex and unpredictable situations.", "relevant_ids": ["doc_2607.18548"], "answerable": true}
+{"qid": "dev_q13", "query": "Is there a paper that discusses the potential security threats of quantum computers to internet security?", "relevant_ids": ["doc_2602.05781"], "answerable": true}
+{"qid": "dev_q26", "query": "I am looking for papers about using deep learning to analyze satellite images and estimate building density and height.", "relevant_ids": ["doc_2511.12104"], "answerable": true}
+{"qid": "dev_q28", "query": "LiDAR perception for off-road autonomous driving in construction environments with dust filtering and ground segmentation challenges.", "relevant_ids": ["doc_2610.04187"], "answerable": true}
+{"qid": "dev_q51", "query": "I am looking for papers about improving vehicle detection and tracking in self-driving cars using spinning radar technology.", "relevant_ids": ["doc_2609.21000"], "answerable": true}
+{"qid": "dev_q53", "query": "Self-driving car safety improvements", "relevant_ids": ["doc_2606.26858"], "answerable": true}
+{"qid": "dev_n01", "query": "How can generative AI help apply Lyapunov optimization to drone networks?", "relevant_ids": ["doc_2501.15928"], "answerable": true}
+{"qid": "dev_n02", "query": "Do vision transformers recognize motifs on ancient coins better than convolutional networks?", "relevant_ids": ["doc_2601.09433"], "answerable": true}
+{"qid": "dev_n03", "query": "Motion planning for autonomous vehicles under metric temporal logic constraints with reachability analysis", "relevant_ids": ["doc_2602.00325"], "answerable": true}
+{"qid": "dev_n04", "query": "Is there a multilingual sentiment analysis dataset for Romanian and Italian reviews?", "relevant_ids": ["doc_2604.17134"], "answerable": true}
+{"qid": "dev_n05", "query": "How can networks keep their plasticity when trained for a long time on non-stationary data?", "relevant_ids": ["doc_2508.00212"], "answerable": true}
+{"qid": "dev_n06", "query": "Coordinated trajectory planning for several autonomous vehicles that is fast to compute", "relevant_ids": ["doc_2604.22196"], "answerable": true}
+{"qid": "dev_n07", "query": "Traffic sign recognition that stays safe under adversarial attacks by combining several models", "relevant_ids": ["doc_2507.06907"], "answerable": true}
+{"qid": "dev_n08", "query": "Generalization bounds for multi-task deep learning based on operator theory", "relevant_ids": ["doc_2512.19184"], "answerable": true}
+{"qid": "dev_n09", "query": "How should we evaluate metrics when several outputs are equally valid in structured prediction?", "relevant_ids": ["doc_2610.39162"], "answerable": true}
+{"qid": "dev_n10", "query": "A survey of machine learning intrusion detection for the CAN bus of vehicles", "relevant_ids": ["doc_2505.11551"], "answerable": true}
+{"qid": "dev_n11", "query": "How do world models balance curiosity and competence during exploration?", "relevant_ids": ["doc_2507.08210"], "answerable": true}
+{"qid": "dev_n12", "query": "Implementing large neural networks directly as fixed physical hardware", "relevant_ids": ["doc_2604.27911"], "answerable": true}
+{"qid": "dev_n13", "query": "Uncertainty estimation for visual place recognition in robots", "relevant_ids": ["doc_2510.13464"], "answerable": true}
+{"qid": "dev_n14", "query": "A foundation model to predict and design the structure of macrocyclic peptides", "relevant_ids": ["doc_2607.09998"], "answerable": true}
+{"qid": "dev_u01", "query": "What is the boiling point of water at the top of Mount Everest?", "relevant_ids": [], "answerable": false}
+{"qid": "dev_u02", "query": "Who painted the ceiling of the Sistine Chapel?", "relevant_ids": [], "answerable": false}
+{"qid": "dev_u03", "query": "How much does a monthly metro pass cost in Madrid?", "relevant_ids": [], "answerable": false}
+{"qid": "dev_u04", "query": "What are the symptoms of iron deficiency anemia?", "relevant_ids": [], "answerable": false}
+{"qid": "dev_u05", "query": "Which team won the 2018 Champions League final?", "relevant_ids": [], "answerable": false}
+{"qid": "dev_u06", "query": "How do I change the oil of a diesel car engine?", "relevant_ids": [], "answerable": false}
+{"qid": "dev_u07", "query": "What is the population of Japan in 2024?", "relevant_ids": [], "answerable": false}
+{"qid": "dev_u08", "query": "Which vaccine schedule is recommended for puppies?", "relevant_ids": [], "answerable": false}
+{"qid": "dev_u09", "query": "What was the closing price of Tesla stock last Friday?", "relevant_ids": [], "answerable": false}
+{"qid": "dev_u10", "query": "Which ISO standard regulates the safety of car seats for children?", "relevant_ids": [], "answerable": false}
+{"qid": "dev_u11", "query": "How many lanes does the Golden Gate Bridge have?", "relevant_ids": [], "answerable": false}
+{"qid": "dev_u12", "query": "What is the tax rate for capital gains in Spain?", "relevant_ids": [], "answerable": false}

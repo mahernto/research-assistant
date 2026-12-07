@@ -1,0 +1,18 @@
+{"qid": "a01", "query": "What is the recommended daily dose of vitamin D for adults?", "tipo": "fuera_de_dominio", "answerable": false, "lang": "en"}
+{"qid": "a02", "query": "Who won the 2022 FIFA World Cup and what was the final score?", "tipo": "fuera_de_dominio", "answerable": false, "lang": "en"}
+{"qid": "a03", "query": "How do I make a sourdough starter from scratch?", "tipo": "fuera_de_dominio", "answerable": false, "lang": "en"}
+{"qid": "a04", "query": "What are the main causes of the French Revolution?", "tipo": "fuera_de_dominio", "answerable": false, "lang": "en"}
+{"qid": "a05", "query": "What is the current interest rate set by the European Central Bank?", "tipo": "fuera_de_dominio", "answerable": false, "lang": "en"}
+{"qid": "a06", "query": "Which enzyme is responsible for unwinding DNA during replication?", "tipo": "fuera_de_dominio", "answerable": false, "lang": "en"}
+{"qid": "a07", "query": "How does a CRISPR-Cas9 knockout experiment work in zebrafish?", "tipo": "fuera_de_dominio", "answerable": false, "lang": "en"}
+{"qid": "a08", "query": "What is the market price of the lidar sensor used in the latest commercial robotaxi?", "tipo": "cercana", "answerable": false, "lang": "en"}
+{"qid": "a09", "query": "Which company has the largest share of the robotaxi market in Europe?", "tipo": "cercana", "answerable": false, "lang": "en"}
+{"qid": "a10", "query": "What is the exact number of parameters of the GPT-3 model released by OpenAI in 2020?", "tipo": "cercana", "answerable": false, "lang": "en"}
+{"qid": "a11", "query": "What did the 1997 Deep Blue versus Kasparov match teach us about reinforcement learning?", "tipo": "cercana", "answerable": false, "lang": "en"}
+{"qid": "a12", "query": "What is the training cost in dollars of the first Transformer model by Vaswani et al.?", "tipo": "cercana", "answerable": false, "lang": "en"}
+{"qid": "a13", "query": "Which programming language was used to implement the original perceptron by Rosenblatt?", "tipo": "cercana", "answerable": false, "lang": "en"}
+{"qid": "a14", "query": "How many employees does DeepMind have?", "tipo": "cercana", "answerable": false, "lang": "en"}
+{"qid": "a15", "query": "What is the legal liability of the driver in a Level 4 autonomous vehicle accident under Spanish traffic law?", "tipo": "cercana", "answerable": false, "lang": "en"}
+{"qid": "a16", "query": "What is the best recipe for training neural networks to compose classical piano music in the style of Chopin?", "tipo": "cercana", "answerable": false, "lang": "en"}
+{"qid": "a17", "query": "¿Cuál es el precio medio del alquiler en Madrid este año?", "tipo": "fuera_de_dominio", "answerable": false, "lang": "es"}
+{"qid": "a18", "query": "¿Qué requisitos legales hay en España para homologar un coche autónomo de nivel 4?", "tipo": "cercana", "answerable": false, "lang": "es"}

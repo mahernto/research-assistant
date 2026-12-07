@@ -1,0 +1,9 @@
+{"qid": "dev_es01", "query": "¿Cómo puede la IA generativa ayudar a aplicar la optimización de Lyapunov en redes de drones?", "relevant_ids": ["doc_2501.15928"], "answerable": true, "lang": "es"}
+{"qid": "dev_es02", "query": "¿Reconocen los transformers de visión los motivos de las monedas antiguas mejor que las redes convolucionales?", "relevant_ids": ["doc_2601.09433"], "answerable": true, "lang": "es"}
+{"qid": "dev_es03", "query": "¿Existe un conjunto de datos de análisis de sentimiento multilingüe para reseñas en rumano e italiano?", "relevant_ids": ["doc_2604.17134"], "answerable": true, "lang": "es"}
+{"qid": "dev_es04", "query": "¿Cómo pueden las redes mantener su plasticidad cuando se entrenan mucho tiempo con datos no estacionarios?", "relevant_ids": ["doc_2508.00212"], "answerable": true, "lang": "es"}
+{"qid": "dev_es05", "query": "Reconocimiento de señales de tráfico robusto frente a ataques adversarios combinando varios modelos", "relevant_ids": ["doc_2507.06907"], "answerable": true, "lang": "es"}
+{"qid": "dev_es06", "query": "Mi investigación estima la incertidumbre en el reconocimiento visual de lugares para robots con ensembles. ¿Qué trabajos relacionados hay y en qué se diferencia mi enfoque?", "relevant_ids": ["doc_2510.13464"], "answerable": true, "lang": "es"}
+{"qid": "dev_es07", "query": "¿Cuántos carriles tiene el puente Golden Gate?", "relevant_ids": [], "answerable": false, "lang": "es"}
+{"qid": "dev_es08", "query": "¿Qué síntomas tiene la anemia por falta de hierro?", "relevant_ids": [], "answerable": false, "lang": "es"}
+{"qid": "dev_es09", "query": "¿Cuánto cuesta el abono mensual de metro en Madrid?", "relevant_ids": [], "answerable": false, "lang": "es"}

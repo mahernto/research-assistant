@@ -1,0 +1,118 @@
+"""Mejoras de la recuperación del Hito 2 (secciones 2.5-2.7 de milestone_2.ipynb).
+
+- Re-ranking: un cross-encoder (BAAI/bge-reranker-v2-m3, multilingüe) puntúa juntos consulta y fragmento para los
+  RERANK_DEPTH primeros fragmentos de la búsqueda híbrida y los reordena. Solo cambia el orden de lo que la primera
+  etapa ya encontró: no puede recuperar lo que se quedó fuera.
+- HyDE (Gao et al., 2023): el LLM escribe un pasaje hipotético que responde a la consulta (rag.run_hyde) y se busca
+  ese pasaje en lugar de la consulta. Acerca el vocabulario de la consulta al de los artículos y, con consultas en
+  español, la lleva al inglés de la colección.
+- Recall del contexto: si el artículo relevante está entre los K fragmentos que de verdad recibe el LLM.
+
+Todas las funciones de evaluación devuelven matrices (n_consultas, n_chunks) en el orden de chunks_df, como las de la
+sección 2, para evaluarlas con el mismo utils.Evaluator.
+"""
+import hashlib
+import json
+import os
+
+import numpy as np
+from tqdm.auto import tqdm
+
+import dense
+import utils
+
+RERANK_MODEL = 'BAAI/bge-reranker-v2-m3'
+RERANK_DEPTH = 50          # fragmentos de la primera etapa que se re-puntúan (valor de las transparencias)
+RERANK_MAX_LENGTH = 1024   # consulta + fragmento (~520 tokens de mediana; el p95 de los fragmentos es ~660)
+RERANK_BATCH = 16
+CACHE_DIR = os.path.join(utils.DATA_DIR, 'results')
+
+
+def _sigmoid(x):
+    return 1 / (1 + np.exp(-x))
+
+
+class Reranker:
+    """Cross-encoder: puntuación de relevancia en [0, 1] de cada par (consulta, fragmento)."""
+
+    def __init__(self, name=RERANK_MODEL, max_length=RERANK_MAX_LENGTH):
+        from sentence_transformers import CrossEncoder
+        self.name = name
+        self.model = CrossEncoder(name, max_length=max_length, device=dense.device())
+        if self.model.model.device.type != 'cpu':
+            self.model.model.half()
+
+    def score(self, query, texts):
+        """list[str] (n) -> np.ndarray (n,) en [0, 1]."""
+        s = np.asarray(self.model.predict([(query, t) for t in texts], batch_size=RERANK_BATCH,
+                                          show_progress_bar=False), dtype=np.float64).ravel()
+        return s if (s.min() >= 0 and s.max() <= 1) else _sigmoid(s)   # algunas versiones devuelven logits
+
+
+class RerankRetriever:
+    """Búsqueda híbrida (primera etapa) + re-ranking con cross-encoder. Misma interfaz que dense.HybridRetriever."""
+
+    def __init__(self, hybrid, reranker=None, depth=RERANK_DEPTH):
+        self.hybrid, self.depth = hybrid, depth
+        self.reranker = reranker or Reranker()
+        self.dense = hybrid.dense           # para el umbral de abstención (rag.top_cosine)
+
+    def search(self, query, k=5):
+        hits = self.hybrid.search(query, k=self.depth)
+        scores = self.reranker.score(query, [h['text'] for h in hits])
+        order = np.argsort(-scores, kind='stable')[:k]
+        return [{**hits[i], 'score_hybrid': hits[i]['score'], 'score': float(scores[i]), 'pos_hybrid': int(i) + 1}
+                for i in order]
+
+
+# --------------------------------------------------------------------------------------------------
+# Evaluación con utils.Evaluator
+# --------------------------------------------------------------------------------------------------
+def rerank_scores(base_scores, query_texts, chunk_texts, chunk_ids, reranker, depth=RERANK_DEPTH, cache_name=None):
+    """Matriz de puntuaciones con los depth primeros fragmentos de cada consulta re-puntuados por el cross-encoder.
+
+    base_scores: (n_consultas, n_chunks) de la primera etapa (p. ej. la híbrida). Los fragmentos re-puntuados reciben
+    2 + puntuación del cross-encoder, de modo que quedan por delante del resto, que conserva su puntuación original
+    (RRF < 0,04) y su orden. Las puntuaciones del cross-encoder se guardan en data/results/<cache_name>.jsonl.
+    """
+    cache_path = os.path.join(CACHE_DIR, f'{cache_name}.jsonl') if cache_name else None
+    cache = {}
+    if cache_path and os.path.exists(cache_path):
+        cache = {r['key']: r for r in utils.read_jsonl(cache_path)}
+    out = np.array(base_scores, dtype=np.float64, copy=True)
+    for i, q in enumerate(tqdm(query_texts, desc='re-ranking')):
+        top = np.argsort(-base_scores[i], kind='stable')[:depth]
+        ids = [chunk_ids[j] for j in top]
+        key = hashlib.sha1((reranker.name + q + '|'.join(ids)).encode()).hexdigest()[:16]
+        if key in cache:
+            s = np.array(cache[key]['scores'])
+        else:
+            s = reranker.score(q, [chunk_texts[j] for j in top])
+            if cache_path:
+                os.makedirs(CACHE_DIR, exist_ok=True)
+                with open(cache_path, 'a', encoding='utf-8') as f:
+                    f.write(json.dumps({'key': key, 'query': q, 'chunk_ids': ids, 'scores': s.round(6).tolist()}) + '\n')
+        out[i, top] = 2.0 + s
+    return out
+
+
+def hyde_scores(passages, dense_retriever, emb):
+    """Coseno de cada pasaje HyDE con todos los fragmentos (+1, como dense.exact_scores).
+
+    passages: list[str] (n_consultas), en el orden de las consultas. bge-m3 no usa prefijos; con e5 el pasaje
+    hipotético se codifica como consulta, igual que haría el sistema en producción.
+    """
+    q_emb = dense_retriever.embed_queries(passages)
+    return dense.exact_scores(q_emb, emb)
+
+
+def context_recall(scores, ev, chunk_doc_ids, k=5):
+    """% de consultas cuyo artículo relevante está entre los k primeros FRAGMENTOS (lo que recibe el LLM).
+
+    chunk_doc_ids: np.ndarray (n_chunks,) con el doc_id de cada fragmento.
+    """
+    hits = []
+    for s, rel in zip(scores, ev.relevants):
+        top = np.argsort(-s, kind='stable')[:k]
+        hits.append(bool(set(chunk_doc_ids[top]) & rel))
+    return 100 * float(np.mean(hits))

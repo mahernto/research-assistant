@@ -11,7 +11,7 @@ Proyecto final de **Procesamiento del Lenguaje Natural** (Máster en IA Aplicada
 | Hito | Contenido | Notebook | Estado |
 |---|---|---|---|
 | 1 | Corpus, preprocesado con spaCy, consultas de evaluación y baselines dispersos (TF-IDF, BM25) | `milestone1/milestone_1.ipynb` | Hecho |
-| 2 | Sistema RAG: recuperación densa + LLM de pesos abiertos, comparado con el Hito 1 | — | Pendiente |
+| 2 | Sistema RAG: recuperación densa e híbrida (bge-m3 + Chroma + BM25) y generación con un LLM de pesos abiertos | `milestone_2.ipynb` | En curso |
 | 3 | Extensión: modelado de tópicos o LoRA/QLoRA | — | Pendiente |
 
 ## Resultados
@@ -74,23 +74,65 @@ Solo hace falta un LLM con `REGENERATE_QUERIES = True`, y regenerarlas invalida 
 
 La primera celda de código del notebook instala las dependencias automáticamente. Hay que ajustar `PROJECT_DIR` (sección 0) a la carpeta de Drive que contiene el repositorio completo (`src/` y `data/`, con `data/chunks/` ya generado).
 
+### 6. Hito 2: índice denso y sistema RAG
+
+```bash
+pip install -r requirements.txt          # añade langdetect, gradio y dspy
+python src/dense.py build                # embeddings bge-m3 + Chroma (~6 h; o copiad data/embeddings/ y data/chroma/)
+export UC3M_LLM_KEY=...                  # clave del servidor de la UC3M, nunca en el repositorio
+python src/rag.py models                 # comprobar que están qwen3:8b y llama3.1:8b
+python src/rag.py ask "¿Qué artículos tratan el aprendizaje por refuerzo seguro?"
+```
+
+La evaluación completa se lanza desde `milestone_2.ipynb` (secciones 2 y 3: recuperación con re-ranking, HyDE y consultas en español; generación, juez y análisis de errores). También desde la terminal:
+
+```bash
+python src/rag.py hyde                   # pasajes HyDE de las consultas (108 llamadas al LLM)
+python src/rag.py calibrate              # umbral de abstención (sin LLM)
+python src/rag.py run                    # respuestas a los 4 conjuntos (141 llamadas) y juicios (~260 llamadas)
+python src/rag.py report                 # tablas en Markdown para MILESTONE_2.md
+python src/dspy_rag.py compile           # optimiza el prompt con DSPy (BootstrapFewShot)
+python src/dspy_rag.py run               # respuestas del programa DSPy sin optimizar y compilado
+python src/dspy_rag.py report            # comparación con el prompt manual
+python app.py                            # demo de chat en http://127.0.0.1:7860
+```
+
+Todas las llamadas al LLM se guardan en `data/results/` y se reanudan si el servidor falla. Después de `run` hay que valorar a mano las 25 respuestas de `data/results/review_*.csv` (columnas `humano_faithfulness`: F/P/U y `humano_relevance`: R/P/I) para validar el juez. Detalle en [MILESTONE_2.md](MILESTONE_2.md).
+
 ## Estructura del repositorio
 
 ```
 research-assistant/
+├── milestone_2.ipynb                  # notebook del Hito 2                              [git]
+├── MILESTONE_2.md                     # informe del Hito 2                               [git]
+├── app.py                             # demo de chat (Gradio)                            [git]
 ├── milestone1/
 │   ├── milestone_1.ipynb              # notebook del Hito 1                              [git]
 │   └── MILESTONE_1.md                 # resumen de una página del Hito 1                 [git]
 ├── README.md
 ├── requirements.txt
 ├── src/
-│   └── corpus_builder.py              # arXiv -> PDF -> texto -> fragmentos              [git]
+│   ├── corpus_builder.py              # arXiv -> PDF -> texto -> fragmentos              [git]
+│   ├── utils.py                       # carga de datos, TF-IDF/BM25 y evaluación         [git]
+│   ├── dense.py                       # embeddings, Chroma, búsqueda densa e híbrida     [git]
+│   ├── retrieval_extras.py            # re-ranking (cross-encoder), HyDE, recall del contexto [git]
+│   ├── rag.py                         # prompt, LLM, umbral, ejecución de la evaluación   [git]
+│   ├── evaluation.py                  # citas, abstención, idioma, juez, kappa, errores    [git]
+│   └── dspy_rag.py                    # el asistente como programa DSPy y su optimización [git]
 └── data/
     ├── corpus.jsonl                   # los 4 000 papers del corpus (metadatos)          [git]
     ├── queries/
     │   ├── candidate_queries.jsonl    # las 60 consultas candidatas del LLM              [git]
     │   ├── queries.jsonl              # consultas de evaluación finales (≥ 30)           [git]
-    │   └── queries_review.csv         # documentación de la revisión de las consultas    [git]
+    │   ├── queries_review.csv         # documentación de la revisión de las consultas    [git]
+    │   ├── queries_es.jsonl           # las 54 consultas traducidas al español (Hito 2)   [git]
+    │   ├── research_lines.jsonl       # 15 líneas de investigación: diferencias (Hito 2)  [git]
+    │   ├── abstention.jsonl           # 18 preguntas sin respuesta en la colección       [git]
+    │   ├── abstention_calibration.jsonl # calibración del umbral (no es test)            [git]
+    │   └── dspy_train_es.jsonl        # entrenamiento de DSPy en español (no es test)     [git]
+    ├── embeddings/bge-m3.npy          # embeddings de los fragmentos                     [no git]
+    ├── chroma/                        # base vectorial                                   [no git]
+    ├── results/                       # respuestas, juicios, HyDE, re-ranking y revisión  [git]
     ├── chunks/
     │   ├── <tema>.jsonl               # todos los fragmentos válidos de cada paper       [no git]
     │   └── chunk_lemmas.jsonl         # caché de lemas de spaCy                          [no git]

@@ -29,6 +29,11 @@ sentence-transformers
 chromadb
 tabulate
 
+# Hito 2: generación, evaluación y demo
+langdetect
+gradio
+dspy==3.5.0       # versión probada: src/dspy_rag.py usa su API de engines
+
 # Jupyter
 jupyter
 ipykernel
