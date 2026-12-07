@@ -106,12 +106,16 @@ class ResearchAnswer(dspy.Signature):
                                                 'brackets, e.g. [doc_2504.03160], and the paper title')
     request: str = dspy.InputField(desc='the user request: a topic to find papers on, or a description of their '
                                         'own research line')
-    answer: str = dspy.OutputField(desc='answer in the language of the request, citing papers as [doc_id]')
+    language: str = dspy.InputField(desc='language the whole answer must be written in (the language of the request)')
+    abstention_phrase: str = dspy.InputField(desc='exact sentence to reply with if no document is relevant')
+    answer: str = dspy.OutputField(desc='answer in `language`, citing papers as [doc_id]')
 
 
 # Mismas reglas que el prompt manual (rag.SYSTEM_PROMPT), como instrucciones de la Signature
-INSTRUCTIONS = rag.SYSTEM_PROMPT.format(abstain_en=E.ABSTAIN['en'], abstain_es=E.ABSTAIN['es']).replace(
-    'inside <documents>', 'in `documents`').replace('<documents>', '`documents`')
+# El idioma y la frase de abstención, que el prompt manual inserta según el idioma de la pregunta, aquí son entradas.
+INSTRUCTIONS = rag.SYSTEM_PROMPT.format(abstain='ABSTAIN', language='the language given in `language`').replace(
+    'inside <documents>', 'in `documents`').replace('<documents>', '`documents`').replace(
+    '"ABSTAIN"', 'the sentence given in `abstention_phrase`')
 SIGNATURE = ResearchAnswer.with_instructions(INSTRUCTIONS)
 
 
@@ -128,10 +132,12 @@ class ResearchAssistant(dspy.Module):
             self._hits[request] = self.retriever.search(request, k=self.k)
         return self._hits[request]
 
-    def forward(self, request):
+    def forward(self, request, lang=None):
+        lang = lang if lang in rag.LANGUAGES else rag.query_language(request)
         hits = self.hits(request)
         docs = [f'[{h["doc_id"]}] "{h["title"]}" (fragment {h["chunk_idx"]})\n{h["text"]}' for h in hits]
-        pred = self.generate(documents=docs, request=request)
+        pred = self.generate(documents=docs, request=request, language=rag.LANGUAGES[lang],
+                             abstention_phrase=E.ABSTAIN[lang])
         return dspy.Prediction(answer=pred.answer, hits=hits)
 
 
@@ -205,11 +211,11 @@ class DSPySystem:
         self.prompt_version = f'{variant}-' + hashlib.sha1((INSTRUCTIONS + demo_key).encode()).hexdigest()[:8]
 
     def answer(self, question, lang=None):
-        lang = lang or E.detect_language(question)
+        lang = lang if lang in rag.LANGUAGES else rag.query_language(question)
         t0 = time.time()
         hits = self.program.hits(question)
         t1 = time.time()
-        pred = self.program(request=question)
+        pred = self.program(request=question, lang=lang)
         t2 = time.time()
         return {'query': question, 'lang': lang, 'answer': pred.answer, 'retrieved': [h['chunk_id'] for h in hits],
                 'retrieved_docs': list(dict.fromkeys(h['doc_id'] for h in hits)),

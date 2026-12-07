@@ -72,16 +72,17 @@ e.g. [doc_2504.03160]. Never cite an identifier that is not in <documents> and n
 3. Only if the user explicitly describes their own research or work (e.g. "my research...", "I am building..."), \
 also state the key differences between their line and each relevant paper (problem, method, data or setting). If the \
 user only asks for papers on a topic, do not discuss differences and do not speculate about the user's own work.
-4. If none of the documents is relevant to the request, reply exactly with
-"{abstain_en}" if the request is in English, or
-"{abstain_es}" if it is in Spanish, and nothing else.
-5. Answer in the language of the request (paper titles may stay in English), in one or two concise paragraphs."""
+4. If none of the documents is relevant to the request, reply exactly with "{abstain}" and nothing else.
+5. Write the whole answer in {language}, the language of the request, even though the documents are in English \
+(paper titles may stay in English). Use one or two concise paragraphs."""
 
 USER_TEMPLATE = """<documents>
 {context}
 </documents>
 
-Request: {question}"""
+Request: {question}
+
+Answer in {language}."""
 
 PROMPT_VERSION = hashlib.sha1((SYSTEM_PROMPT + USER_TEMPLATE).encode()).hexdigest()[:8]
 
@@ -91,10 +92,28 @@ def build_context(hits):
     return '\n\n'.join(f'[{h["doc_id"]}] "{h["title"]}" (fragment {h["chunk_idx"]})\n{h["text"]}' for h in hits)
 
 
-def build_messages(question, context):
-    system = SYSTEM_PROMPT.format(abstain_en=E.ABSTAIN['en'], abstain_es=E.ABSTAIN['es'])
-    return [{'role': 'system', 'content': system},
-            {'role': 'user', 'content': USER_TEMPLATE.format(context=context, question=question)}]
+LANGUAGES = {'en': 'English', 'es': 'Spanish'}
+
+
+def query_language(text):
+    """'es' o 'en'. langdetect falla a veces con consultas cortas (p. ej. las confunde con portugués o catalán):
+    en ese caso decide el recuento de palabras frecuentes de cada idioma."""
+    lang = E.detect_language(text)
+    if lang in LANGUAGES:
+        return lang
+    words = re.findall(r'[a-záéíóúñü]+', text.lower())
+    es = sum(w in E._ES for w in words) + text.count('¿')
+    return 'es' if es > sum(w in E._EN for w in words) else 'en'
+
+
+def build_messages(question, context, lang='en'):
+    """El idioma de la pregunta se detecta antes y se indica explícitamente al modelo, con la frase de abstención
+    de ese idioma: con las instrucciones y los documentos en inglés, un modelo de 8B tiende a responder en inglés
+    y a mezclar las frases de abstención si se le dan las dos."""
+    lang = lang if lang in LANGUAGES else 'en'
+    system = SYSTEM_PROMPT.format(abstain=E.ABSTAIN[lang], language=LANGUAGES[lang])
+    user = USER_TEMPLATE.format(context=context, question=question, language=LANGUAGES[lang])
+    return [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}]
 
 
 # --------------------------------------------------------------------------------------------------
@@ -179,14 +198,14 @@ class RAG:
     def answer(self, question, lang=None):
         """threshold: si el mayor coseno denso es menor, no se llama al LLM y se responde con la frase de abstención
         (en la evaluación se deja a None y el umbral se aplica después con evaluation.with_threshold)."""
-        lang = lang or E.detect_language(question)
+        lang = lang if lang in LANGUAGES else query_language(question)
         t0 = time.time()
         hits = self.retriever.search(question, k=self.k)
         cos = top_cosine(self.retriever, question)
         t1 = time.time()
         context = build_context(hits)
         skipped = self.threshold is not None and cos < self.threshold
-        text = E.ABSTAIN.get(lang, E.ABSTAIN['en']) if skipped else chat(build_messages(question, context),
+        text = E.ABSTAIN.get(lang, E.ABSTAIN['en']) if skipped else chat(build_messages(question, context, lang),
                                                                         self.model, self.backend)
         t2 = time.time()
         return {'query': question, 'lang': lang, 'answer': text, 'retrieved': [h['chunk_id'] for h in hits],
