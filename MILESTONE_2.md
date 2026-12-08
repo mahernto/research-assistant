@@ -1,13 +1,13 @@
 # Hito 2: Sistema RAG
 
-**Grupo:** Antonio Bello, Martín Hernández, Iker Lekuona y Eduardo Jorge Sanjurjo · **Aplicación C1:** asistente de investigación sobre papers de arXiv · **Repositorio:** [github.com/mahernto/research-assistant](https://github.com/mahernto/research-assistant) (rama `hito2`). Detalle y salidas en `milestone_2.ipynb`.
+**Grupo:** Antonio Bello, Martín Hernández, Iker Lekuona y Eduardo Jorge Sanjurjo · **Aplicación C1:** asistente de investigación sobre papers de arXiv · **Repositorio:** [github.com/mahernto/research-assistant](https://github.com/mahernto/research-assistant) (rama `main`). Detalle y salidas en `milestone_2.ipynb`.
 
 ## Decisiones
 
 - **Datos:** mismos 114 494 fragmentos, 54 consultas y evaluación por documento que el Hito 1 (TF-IDF y BM25 reproducen sus cifras).
 - **Embeddings:** `BAAI/bge-m3`, `max_seq_length` 4 096 (8 192 posibles). **0 % de fragmentos truncados** (mediana 519 tokens, máx. 3 590). `multilingual-e5-base` (512) truncaría el 56,2 %.
 - **Base vectorial:** Chroma, coseno. **Recuperación:** BM25 + densa con RRF (k = 60), K = 5 fragmentos. Probamos también re-ranking (`bge-reranker-v2-m3`, 50 primeros) y HyDE.
-- **LLM:** `qwen3:8b`, temperatura 0. Prompt: responder solo con los fragmentos (`[doc_id]` y título), citarlos, abstenerse con frase fija, responder en el idioma de la pregunta. Umbral de coseno 0,597 para abstenerse sin llamar al LLM.
+- **LLM:** `qwen3:8b`, temperatura 0. Prompt: responder solo con los fragmentos (`[doc_id]` y título), citarlos, explicar diferencias con la línea de investigación del usuario, abstenerse con frase fija y responder en el idioma de la pregunta. Umbral de coseno 0,597 para abstenerse sin llamar al LLM.
 
 ## Recuperación frente al baseline
 
@@ -36,7 +36,7 @@ La híbrida mejora a BM25 en Recall@10 (+0,111, IC 95 % [+0,019; +0,222]) y el r
 | Tiempo | mediana / p90 | 2,7 s / 11,5 s |
 | DSPy (`BootstrapFewShot`) | métrica: manual / sin optimizar / compilado | 95,3 / 94,8 / 93,9 % |
 
-**Limitación del juez.** `llama3.1:8b` es muy estricto (87 % PARTIAL). Validado con 25 respuestas revisadas a mano. Discrepan en fidelidad, donde el juez es siempre más duro; las cifras de fidelidad son una cota inferior, no la tasa real de alucinación. DSPy no mejora el prompt manual, que mantenemos.
+**Limitación del juez.** `llama3.1:8b` es muy estricto (80,5 % PARTIAL; 87 % en inglés). Validado con 25 respuestas revisadas a mano. Discrepan en fidelidad, donde el juez es siempre más duro; las cifras de fidelidad son una cota inferior, no la tasa real de alucinación. DSPy no mejora el prompt manual, que mantenemos.
 
 ## Ejemplos y análisis de errores
 
@@ -52,11 +52,16 @@ Reparto (artículo en el contexto / respuesta buena): en inglés, 16 fallos de r
 pip install -r requirements.txt
 python src/dense.py build                 # embeddings bge-m3 + Chroma (~6 h)
 export UC3M_LLM_KEY=...                   # nunca en el repositorio
+python src/rag.py calibrate               # umbral de abstención (sin LLM)
 python src/rag.py run                     # respuestas y juicios (cacheados en data/results/)
 python src/rag.py report                  # tablas de este informe
 ```
 
 La evaluación completa está en `milestone_2.ipynb`. Más detalle en el [README](README.md#6-hito-2-índice-denso-y-sistema-rag).
+
+## Siguiente paso
+
+Pasar el generador a la recuperación con re-ranking (`bge-reranker-v2-m3`), mejorar la recuperación en español (descartar BM25 en inglés o traducir la consulta) y ajustar o sustituir el juez de fidelidad para mejorar su calibración. Para el Hito 3 añadiremos la extensión del proyecto (modelado de tópicos o ajuste con LoRA/QLoRA) y presentaremos la demo `app.py`.
 
 ## IA generativa
 

@@ -11,19 +11,23 @@ Proyecto final de **Procesamiento del Lenguaje Natural** (Máster en IA Aplicada
 | Hito | Contenido | Notebook | Estado |
 |---|---|---|---|
 | 1 | Corpus, preprocesado con spaCy, consultas de evaluación y baselines dispersos (TF-IDF, BM25) | `milestone1/milestone_1.ipynb` | Hecho |
-| 2 | Sistema RAG: recuperación densa e híbrida (bge-m3 + Chroma + BM25) y generación con un LLM de pesos abiertos | `milestone_2.ipynb` | En curso |
+| 2 | Sistema RAG: recuperación densa e híbrida (bge-m3 + Chroma + BM25) y generación con un LLM de pesos abiertos | `milestone_2.ipynb` | Hecho |
 | 3 | Extensión: modelado de tópicos o LoRA/QLoRA | — | Pendiente |
 
 ## Resultados
 
 54 consultas, 114 494 fragmentos, evaluación a nivel de documento:
 
-| Método | Recall@5 | Recall@10 | MRR |
-|---|---:|---:|---:|
-| TF-IDF + coseno | 0,389 | 0,481 | 0,281 |
-| BM25 | **0,574** | **0,685** | **0,502** |
+| Método | Recall@5 | Recall@10 | MRR | Contexto @5 | ES Recall@10 |
+|---|---:|---:|---:|---:|---:|
+| TF-IDF + coseno (Hito 1) | 0,389 | 0,481 | 0,281 | 31,5 % | 0,019 |
+| BM25 (Hito 1) | 0,574 | 0,685 | 0,502 | 55,6 % | 0,000 |
+| Densa (`bge-m3`) | 0,648 | 0,722 | 0,544 | 61,1 % | 0,519 |
+| Híbrida (RRF) | 0,741 | 0,796 | 0,587 | 70,4 % | 0,500 |
+| Híbrida + re-ranking | **0,796** | **0,833** | **0,698** | **77,8 %** | **0,537** |
+| Híbrida + HyDE | 0,722 | 0,778 | 0,559 | 68,5 % | 0,463 |
 
-BM25 supera a TF-IDF en los cinco temas. Detalle, análisis de errores y limitaciones en [MILESTONE_1.md](milestone1/MILESTONE_1.md).
+Con `qwen3:8b` (temperatura 0, recuperación híbrida, K = 5): 100 % citas válidas, 100 % idioma correcto, 88,9 % abstención con prompt (100 % con umbral de coseno 0,597) y 80 % en diferencias con la línea del usuario. Detalle, análisis de errores y limitaciones en [MILESTONE_1.md](milestone1/MILESTONE_1.md) y [MILESTONE_2.md](MILESTONE_2.md).
 
 ## Cómo ejecutarlo
 
