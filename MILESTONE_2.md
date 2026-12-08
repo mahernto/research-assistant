@@ -1,55 +1,63 @@
 # Hito 2: Sistema RAG
 
-**Grupo:** Antonio Bello, Martín Hernández, Iker Lekuona y Eduardo Jorge Sanjurjo · **Aplicación C1:** asistente de investigación sobre papers de arXiv · **Repositorio:** [github.com/mahernto/research-assistant](https://github.com/mahernto/research-assistant) (rama `hito2`). Detalle y salidas en `milestone_2.ipynb`; cómo reproducirlo, en el [README](README.md#6-hito-2-índice-denso-y-sistema-rag).
+**Grupo:** Antonio Bello, Martín Hernández, Iker Lekuona y Eduardo Jorge Sanjurjo · **Aplicación C1:** asistente de investigación sobre papers de arXiv · **Repositorio:** [github.com/mahernto/research-assistant](https://github.com/mahernto/research-assistant) (rama `hito2`). Detalle y salidas en `milestone_2.ipynb`.
 
-<!-- PENDIENTE antes de entregar: completar las celdas marcadas con «—» con la salida del notebook / `python src/rag.py report`, y los párrafos marcados. Borrar este comentario. -->
+## Decisiones
 
-## Qué se ha hecho
+- **Datos:** mismos 114 494 fragmentos, 54 consultas y evaluación por documento que el Hito 1 (TF-IDF y BM25 reproducen sus cifras).
+- **Embeddings:** `BAAI/bge-m3`, `max_seq_length` 4 096 (8 192 posibles). **0 % de fragmentos truncados** (mediana 519 tokens, máx. 3 590). `multilingual-e5-base` (512) truncaría el 56,2 %.
+- **Base vectorial:** Chroma, coseno. **Recuperación:** BM25 + densa con RRF (k = 60), K = 5 fragmentos. Probamos también re-ranking (`bge-reranker-v2-m3`, 50 primeros) y HyDE.
+- **LLM:** `qwen3:8b`, temperatura 0. Prompt: responder solo con los fragmentos (`[doc_id]` y título), citarlos, abstenerse con frase fija, responder en el idioma de la pregunta. Umbral de coseno 0,597 para abstenerse sin llamar al LLM.
 
-**Recuperación.** Mismos 114 494 fragmentos, mismas 54 consultas y misma evaluación por documento que el Hito 1 (el notebook comprueba que TF-IDF y BM25 reproducen sus cifras). Embeddings con **`BAAI/bge-m3`** (multilingüe, `max_seq_length` 4 096 de 8 192 posibles): **no se trunca ningún fragmento**, frente al 56,2 % que truncaría `multilingual-e5-base` (512 tokens; los fragmentos ocupan 519 tokens de mediana). Base vectorial **Chroma** (coseno, HNSW). Comparamos BM25, densa, **híbrida con RRF** (k = 60), **re-ranking** de los 50 primeros con el cross-encoder `bge-reranker-v2-m3` y **HyDE** (el LLM escribe un pasaje hipotético que se busca en lugar de la consulta), en inglés y con las 54 consultas traducidas al español.
+## Recuperación frente al baseline
 
-**Generación.** `qwen3:8b` (servidor UC3M, temperatura 0, `think=False`, `num_ctx` 8 192) con K = 5 fragmentos. El prompt pone las reglas en el mensaje de sistema y los fragmentos, con su `[doc_id]` y título, dentro de `<documents>`: responder solo con ellos, citarlos, explicar las **diferencias con la línea de investigación** del usuario, abstenerse con una frase fija si ninguno es relevante y responder en el idioma de la pregunta. Además, un **umbral sobre el coseno máximo** (calibrado en un conjunto aparte) evita llamar al LLM cuando nada es relevante. Por último, reescribimos el asistente como programa **DSPy** (misma recuperación e instrucciones) y lo optimizamos con `BootstrapFewShot`, con una métrica que agrupa los requisitos automáticos y un conjunto de entrenamiento distinto de los de test.
-
-## Resultados
-
-| Recuperación (54 consultas) | Recall@5 | Recall@10 | MRR | Contexto @5 | ES Recall@10 |
+| 54 consultas | Recall@5 | Recall@10 | MRR | Contexto @5 | ES Recall@10 |
 |---|---:|---:|---:|---:|---:|
-| TF-IDF (Hito 1) | 0,389 | 0,481 | 0,281 | — | — |
-| BM25 (Hito 1) | 0,574 | 0,685 | 0,502 | — | — |
-| Densa (bge-m3) | 0,648 | 0,722 | 0,544 | — | — |
-| Híbrida (RRF) | **0,741** | **0,796** | **0,587** | — | — |
-| Híbrida + re-ranking | — | — | — | — | — |
-| Híbrida + HyDE | — | — | — | — | — |
+| TF-IDF (Hito 1) | 0,389 | 0,481 | 0,281 | 31,5 % | 0,019 |
+| BM25 (Hito 1) | 0,574 | 0,685 | 0,502 | 55,6 % | 0,000 |
+| Densa (bge-m3) | 0,648 | 0,722 | 0,544 | 61,1 % | 0,519 |
+| Híbrida (RRF) | 0,741 | 0,796 | 0,587 | 70,4 % | 0,500 |
+| Híbrida + re-ranking | **0,796** | **0,833** | **0,698** | **77,8 %** | **0,537** |
+| Híbrida + HyDE | 0,722 | 0,778 | 0,559 | 68,5 % | 0,463 |
 
-La híbrida es la única mejora significativa sobre BM25 (Recall@10 +0,111, IC 95 % [+0,019; +0,222]): BM25 y la densa fallan en consultas distintas (paráfrasis frente a términos exactos). *PENDIENTE: re-ranking, HyDE y español.*
+La híbrida mejora a BM25 en Recall@10 (+0,111, IC 95 % [+0,019; +0,222]) y el re-ranking mejora el MRR de la híbrida (+0,111 [+0,022; +0,205]). HyDE no aporta. En español, BM25 y TF-IDF fallan. Usamos la híbrida; el re-ranking es la mejora pendiente.
 
-| Requisito funcional (conjunto de prueba) | Métrica | Resultado |
+## Evaluación de los requisitos
+
+| Requisito (conjunto de prueba) | Métrica | Resultado |
 |---|---|---|
-| Citar los artículos (54 consultas) | citas a documentos recuperados / citan el artículo fuente | — / — |
-| Diferencias con la línea del usuario (15 líneas) | identifica diferencias concretas (juez) | — |
-| No inventar artículos (18 sin respuesta) | abstención correcta: solo prompt / prompt + umbral | — / — |
-| | abstención errónea en preguntas con respuesta | — |
-| Idioma de la pregunta (54 en español) | respuestas en español | — |
-| Fidelidad y relevancia (123 con respuesta) | FAITHFUL / RELEVANT (juez) | — / — |
-| Validación del juez (25 revisadas a mano) | coincidencias · κ de Cohen | — |
-| Tiempo de respuesta | mediana / percentil 90 | — s / — s |
-| Optimización con DSPy (los 4 conjuntos) | métrica de requisitos: prompt manual / DSPy sin optimizar / compilado | — / — / — |
+| Citar (54 consultas) | citas a documentos recuperados / citan el artículo fuente | 100 % / 100 % (ES: 90,5 %) |
+| Diferencias con la línea del usuario (15) | juez | 80 % |
+| No inventar (18 sin respuesta) | abstención: prompt / prompt + umbral | 88,9 % / 100 % |
+| | abstención errónea (con respuesta) | 6,5 % / 8,1 % |
+| Idioma (54 en español) | respuestas en español | 100 % |
+| Fidelidad y relevancia (123) | FAITHFUL / RELEVANT (juez) | 7,3 % / 95,9 % |
+| Validación del juez (25) | coincidencias · κ | fidelidad 7/25 · 0,06; relevancia 22/25 · 0,38 |
+| Tiempo | mediana / p90 | 2,7 s / 11,5 s |
+| DSPy (`BootstrapFewShot`) | métrica: manual / sin optimizar / compilado | 95,3 / 94,8 / 93,9 % |
 
-**Análisis de errores.** Cada respuesta se clasifica según si el artículo relevante estaba en el contexto y si es buena: *PENDIENTE: reparto entre fallos de recuperación y de generación, y 2-3 ejemplos comentados (sección 3.7).*
+**Limitación del juez.** `llama3.1:8b` es muy estricto (87 % PARTIAL). Validado con 25 respuestas revisadas a mano. Discrepan en fidelidad, donde el juez es siempre más duro; las cifras de fidelidad son una cota inferior, no la tasa real de alucinación. DSPy no mejora el prompt manual, que mantenemos.
 
-## Problemas y decisiones
+## Ejemplos y análisis de errores
 
-- **Truncado:** la elección de bge-m3 se basa en medir los tokens con el tokenizador del modelo, no en las 300 palabras (1,74 tokens por palabra).
-- **Juez:** un criterio por llamada, tres niveles, razonamiento antes del veredicto y salida JSON con esquema; juez (`llama3.1:8b`) distinto del generador. Validado con 25 respuestas valoradas a mano a ciegas.
-- **Un único relevante por consulta:** las métricas de recuperación son una cota inferior; la categoría «buena con otros artículos» del análisis de errores lo cuantifica.
-- **Conjuntos nuevos:** las consultas en español, las líneas de investigación y las preguntas sin respuesta los hemos escrito nosotros; la calibración del umbral usa preguntas distintas de las de test.
-- **DSPy:** la métrica solo cubre los requisitos automáticos, así que también juzgamos fidelidad y relevancia del programa compilado; sus ejemplos alargan el prompt (ventana de 16 384 tokens).
-- **Servidor compartido:** todas las llamadas se guardan en `data/results/` y la ejecución es reanudable.
+Reparto (artículo en el contexto / respuesta buena): en inglés, 16 fallos de recuperación y 36 de generación; en español, 33 y 20. El español es sobre todo un problema de recuperación.
 
-## Siguiente paso
+- **es_q01** (aprender con búsquedas web): cita DeepResearcher y el curriculum con RAG, ambos en el contexto. Respuesta correcta; el juez da UNFAITHFUL por exceso de rigor.
+- **es_q27** (interrupciones en modelos de voz): el contexto no contiene el tema y responde «No lo sé». Abstención correcta, fallo de recuperación.
+- **es_q24** (ajuste automático con pocos datos): BM25 y densa fallan en esta consulta y el modelo cita un artículo tangencial (baselines automáticos). Fallo de recuperación con respuesta parcialmente relevante.
 
-Probar optimizadores de DSPy más potentes (`MIPROv2`) cuando el servidor esté menos cargado, un generador mayor, y conjuntos de prueba con varios artículos relevantes por consulta. Presentaremos el sistema con la demo `app.py` (Gradio).
+## Reproducir
 
-## Uso de IA generativa
+```bash
+pip install -r requirements.txt
+python src/dense.py build                 # embeddings bge-m3 + Chroma (~6 h)
+export UC3M_LLM_KEY=...                   # nunca en el repositorio
+python src/rag.py run                     # respuestas y juicios (cacheados en data/results/)
+python src/rag.py report                  # tablas de este informe
+```
 
-`qwen3:8b` genera respuestas y pasajes HyDE; `llama3.1:8b` actúa como juez. Se han usado asistentes de IA para apoyar el desarrollo del código, la traducción de las consultas al español y la redacción.
+La evaluación completa está en `milestone_2.ipynb`. Más detalle en el [README](README.md#6-hito-2-índice-denso-y-sistema-rag).
+
+## IA generativa
+
+`qwen3:8b` genera respuestas y pasajes HyDE; `llama3.1:8b` juzga. Se usaron asistentes de IA para el código, la traducción de consultas y la redacción.
