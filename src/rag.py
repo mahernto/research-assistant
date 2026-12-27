@@ -24,6 +24,7 @@ comando y continúa por las que falten (el servidor es compartido: no lancéis t
 import argparse
 import hashlib
 import json
+import logging
 import os
 import re
 import sys
@@ -36,6 +37,8 @@ from tqdm.auto import tqdm
 import evaluation as E
 import utils
 
+LOGGER = logging.getLogger(__name__)
+
 # --------------------------------------------------------------------------------------------------
 # Configuración, fijada antes de evaluar
 # --------------------------------------------------------------------------------------------------
@@ -43,6 +46,7 @@ BACKEND = 'uc3m'             # 'uc3m' (servidor del departamento) | 'ollama' (lo
 LLM_MODEL = 'qwen3:8b'       # generador
 JUDGE_MODEL = 'llama3.1:8b'  # juez: distinto del generador, para no juzgar sus propias respuestas
 RETRIEVER = 'hybrid'         # 'hybrid' (RRF de BM25 y densa) | 'rerank' (híbrida + cross-encoder)
+DEMO_RETRIEVER = 'bilingual'  # Configuración elegida en desarrollo para la demo y ask.
 K = 5                        # fragmentos en el contexto (~520 tokens cada uno)
 TEMPERATURE = 0
 NUM_CTX = 8192               # ventana pedida a Ollama: su valor por defecto es menor que el prompt y lo recortaría
@@ -173,7 +177,7 @@ def chat(messages, model, backend=BACKEND, fmt=None, temperature=TEMPERATURE, nu
 # Recuperador y sistema RAG
 # --------------------------------------------------------------------------------------------------
 def build_retriever(name=RETRIEVER, **kw):
-    """'hybrid' -> dense.HybridRetriever; 'rerank' -> retrieval_extras.RerankRetriever sobre la híbrida."""
+    """La búsqueda bilingüe reutiliza la híbrida con Chroma y reranking del Hito 2."""
     import dense
     hybrid = dense.HybridRetriever(**kw)
     if name == 'hybrid':
@@ -194,14 +198,39 @@ class RAG:
         self.retriever = retriever if retriever is not None else build_retriever(retriever_name)
         self.retriever_name = retriever_name
         self.model, self.backend, self.k, self.threshold = model, backend, k, threshold
+        if retriever_name == DEMO_RETRIEVER:
+            path = os.path.join(RESULTS_DIR, 'retrieval_frozen_20261227.json')
+            with open(path, encoding='utf-8') as file:
+                self.translation = json.load(file)['translation']
+
+    def search_query(self, question, lang):
+        # La traducción solo interviene en la búsqueda y en la señal de abstención.
+        if self.retriever_name != DEMO_RETRIEVER or lang != 'es':
+            return question
+        cfg = self.translation
+        prompt = cfg['prompt'].format(query=question)
+        try:
+            translated = chat([{'role': cfg['role'], 'content': prompt}], cfg['model'], self.backend,
+                              temperature=cfg['temperature'], num_ctx=cfg['num_ctx'])
+        except (RuntimeError, requests.RequestException, ValueError, TypeError, AttributeError) as error:
+            LOGGER.warning('Falló la traducción (%s). Se buscará con la pregunta original.', type(error).__name__)
+            return question
+        if not translated or not translated.strip():
+            LOGGER.warning('Traducción vacía. Se buscará con la pregunta original.')
+            return question
+        return translated.strip()
+
+    def retrieve(self, question, lang):
+        search_text = self.search_query(question, lang)
+        hits = self.retriever.search(search_text, k=self.k)
+        return hits, top_cosine(self.retriever, search_text)
 
     def answer(self, question, lang=None):
         """threshold: si el mayor coseno denso es menor, no se llama al LLM y se responde con la frase de abstención
         (en la evaluación se deja a None y el umbral se aplica después con evaluation.with_threshold)."""
         lang = lang if lang in LANGUAGES else query_language(question)
         t0 = time.time()
-        hits = self.retriever.search(question, k=self.k)
-        cos = top_cosine(self.retriever, question)
+        hits, cos = self.retrieve(question, lang)
         t1 = time.time()
         context = build_context(hits)
         skipped = self.threshold is not None and cos < self.threshold
@@ -240,6 +269,7 @@ def review_path(**kw):
 
 
 THRESHOLD_FILE = os.path.join(RESULTS_DIR, 'abstention_threshold.json')   # se lee al llamar, no al importar
+BILINGUAL_THRESHOLD_FILE = os.path.join(RESULTS_DIR, 'abstention_threshold_bilingual.json')
 
 
 def _read(path):
@@ -343,9 +373,29 @@ def calibrate(retriever, path=CALIBRATION_FILE, out=None):
     return res
 
 
+def calibrate_bilingual(system):
+    """Un único umbral para ambos idiomas. Solo se puntúan las preguntas de calibración."""
+    scores = {}
+    positive, negative = [], []
+    for lang, name in [('en', 'abstention_calibration.jsonl'), ('es', 'abstention_calibration_es.jsonl')]:
+        for row in utils.read_jsonl(os.path.join(Q, name)):
+            text = system.search_query(row['query'], lang)
+            score = top_cosine(system.retriever, text)
+            scores[row['qid']] = score
+            (positive if row['answerable'] else negative).append(score)
+    result = E.calibrate_threshold(positive, negative)
+    result['coseno_por_pregunta'] = scores
+    with open(BILINGUAL_THRESHOLD_FILE, 'x', encoding='utf-8') as file:
+        json.dump(result, file, indent=2, ensure_ascii=False)
+    return result
+
+
 def load_threshold(path=None):
     path = path or THRESHOLD_FILE
-    return json.load(open(path))['umbral'] if os.path.exists(path) else None
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding='utf-8') as file:
+        return json.load(file)['umbral']
 
 
 # --------------------------------------------------------------------------------------------------
@@ -498,11 +548,15 @@ def main():
     ap.add_argument('question', nargs='?')
     ap.add_argument('--model', default=LLM_MODEL)
     ap.add_argument('--judge', default=JUDGE_MODEL)
-    ap.add_argument('--retriever', default=RETRIEVER, choices=['hybrid', 'rerank'])
+    ap.add_argument('--retriever', choices=['hybrid', 'rerank', DEMO_RETRIEVER])
     ap.add_argument('--k', type=int, default=K)
     ap.add_argument('--backend', default=BACKEND, choices=['uc3m', 'ollama'])
     ap.add_argument('--threshold', action='store_true', help='ask: aplicar el umbral de abstención calibrado')
     args = ap.parse_args()
+    if args.retriever is None:
+        args.retriever = DEMO_RETRIEVER if args.command == 'ask' else RETRIEVER
+    elif args.retriever == DEMO_RETRIEVER and args.command not in ('ask', 'calibrate'):
+        ap.error('El modo bilingual está disponible para ask y calibrate.')
 
     if args.command == 'models':
         print('\n'.join(list_models(args.backend)))
@@ -515,11 +569,16 @@ def main():
         return
 
     retriever = build_retriever(args.retriever)
-    if args.command == 'calibrate':
+    if args.command == 'calibrate' and args.retriever != DEMO_RETRIEVER:
         print({k: v for k, v in calibrate(retriever).items() if k != 'coseno_por_pregunta'})
         return
+    threshold_path = BILINGUAL_THRESHOLD_FILE if args.retriever == DEMO_RETRIEVER else THRESHOLD_FILE
     system = RAG(retriever, args.model, args.backend, args.k,
-                 threshold=load_threshold() if args.threshold else None, retriever_name=args.retriever)
+                 threshold=load_threshold(threshold_path) if args.threshold else None, retriever_name=args.retriever)
+    if args.command == 'calibrate':
+        result = calibrate_bilingual(system)
+        print({k: v for k, v in result.items() if k != 'coseno_por_pregunta'})
+        return
     if args.command == 'ask':
         r = system.answer(args.question or input('Pregunta: '))
         print(r['answer'], f"\n\n({r['seconds_total']} s · coseno máx. {r['top_cosine']})", '\nContexto:',

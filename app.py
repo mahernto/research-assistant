@@ -1,6 +1,6 @@
 """Demo del asistente de investigación (para la presentación): una interfaz de chat en el navegador.
 
-Desde la raíz del repositorio, con data/embeddings/, data/chroma/ y la clave en UC3M_LLM_KEY:
+Desde la raíz del repositorio, con data/chroma/, data/chunks/ y la clave en UC3M_LLM_KEY:
 
     python app.py            # abre http://127.0.0.1:7860
 
@@ -20,7 +20,8 @@ _system = []
 
 def system():
     if not _system:
-        _system.append(rag.RAG(threshold=rag.load_threshold()))
+        _system.append(rag.RAG(retriever_name=rag.DEMO_RETRIEVER,
+                               threshold=rag.load_threshold(rag.BILINGUAL_THRESHOLD_FILE)))
     return _system[0]
 
 
@@ -36,14 +37,15 @@ def sources_md(r):
 def respond(message, history):
     r = system().answer(message)
     meta = (f"\n\n---\n**Documentos recuperados** ({r['seconds_total']:.1f} s · coseno máx. {r['top_cosine']:.2f}"
-            f"{' · sin llamar al LLM: por debajo del umbral' if r['skipped_llm'] else ''})\n\n{sources_md(r)}")
+            f"{' · sin generar respuesta: por debajo del umbral' if r['skipped_llm'] else ''})\n\n{sources_md(r)}")
     return r['answer'] + meta
 
 
 demo = gr.ChatInterface(
     respond,
     title='Research assistant · arXiv (UC3M, PLN)',
-    description=(f'RAG sobre 4 000 artículos de arXiv: recuperación {rag.RETRIEVER} (BM25 + bge-m3) y '
+    description=(f'RAG sobre 4 000 artículos de arXiv: búsqueda híbrida con reranking y traducción al inglés '
+                 'de las consultas en español para la búsqueda. Generación con '
                  f'{rag.LLM_MODEL}. Responde solo con los artículos recuperados, los cita y dice que no lo sabe '
                  'si no hay ninguno relevante.'),
     examples=['I am looking for methods to safely train reinforcement learning agents that avoid catastrophic failures.',

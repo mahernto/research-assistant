@@ -1,0 +1,32 @@
+{"qid": "es_dev_q09", "query": "Estoy investigando cómo hacer que los coches autónomos sean más fiables y seguros en situaciones complejas e imprevisibles.", "relevant_ids": ["doc_2607.18548"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_q13", "query": "¿Hay algún artículo sobre las amenazas que los ordenadores cuánticos pueden suponer para la seguridad de Internet?", "relevant_ids": ["doc_2602.05781"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_q26", "query": "Busco artículos sobre el uso del aprendizaje profundo para analizar imágenes de satélite y estimar la densidad y la altura de los edificios.", "relevant_ids": ["doc_2511.12104"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_q28", "query": "Percepción con LiDAR para la conducción autónoma fuera de carretera en obras, con los retos de filtrar el polvo y segmentar el terreno.", "relevant_ids": ["doc_2610.04187"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_q51", "query": "Busco artículos sobre cómo mejorar la detección y el seguimiento de vehículos en coches autónomos mediante radares giratorios.", "relevant_ids": ["doc_2609.21000"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_q53", "query": "Mejoras en la seguridad de los coches autónomos.", "relevant_ids": ["doc_2606.26858"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_n01", "query": "¿Cómo puede la IA generativa ayudar a aplicar la optimización de Lyapunov a redes de drones?", "relevant_ids": ["doc_2501.15928"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_n02", "query": "¿Reconocen los transformadores de visión los motivos de monedas antiguas mejor que las redes convolucionales?", "relevant_ids": ["doc_2601.09433"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_n03", "query": "Planificación del movimiento de vehículos autónomos con restricciones de lógica temporal métrica y análisis de alcanzabilidad.", "relevant_ids": ["doc_2602.00325"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_n04", "query": "¿Existe un conjunto de datos multilingüe para el análisis de sentimientos en reseñas en rumano e italiano?", "relevant_ids": ["doc_2604.17134"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_n05", "query": "¿Cómo pueden las redes conservar su plasticidad cuando se entrenan durante mucho tiempo con datos no estacionarios?", "relevant_ids": ["doc_2508.00212"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_n06", "query": "Planificación coordinada de trayectorias para varios vehículos autónomos con bajo coste de cálculo.", "relevant_ids": ["doc_2604.22196"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_n07", "query": "Reconocimiento de señales de tráfico resistente a ataques adversarios mediante la combinación de varios modelos.", "relevant_ids": ["doc_2507.06907"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_n08", "query": "Cotas de generalización para el aprendizaje profundo multitarea basadas en la teoría de operadores.", "relevant_ids": ["doc_2512.19184"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_n09", "query": "¿Cómo deberíamos evaluar las métricas cuando varias salidas son igualmente válidas en predicción estructurada?", "relevant_ids": ["doc_2610.39162"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_n10", "query": "Una revisión del uso del aprendizaje automático para detectar intrusiones en el bus CAN de los vehículos.", "relevant_ids": ["doc_2505.11551"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_n11", "query": "¿Cómo equilibran los modelos del mundo la curiosidad y la competencia durante la exploración?", "relevant_ids": ["doc_2507.08210"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_n12", "query": "Implementación de grandes redes neuronales directamente en hardware físico fijo.", "relevant_ids": ["doc_2604.27911"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_n13", "query": "Estimación de la incertidumbre en el reconocimiento visual de lugares por robots.", "relevant_ids": ["doc_2510.13464"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_n14", "query": "Un modelo fundacional para predecir y diseñar la estructura de péptidos macrocíclicos.", "relevant_ids": ["doc_2607.09998"], "answerable": true, "lang": "es"}
+{"qid": "es_dev_u01", "query": "¿A qué temperatura hierve el agua en la cima del Everest?", "relevant_ids": [], "answerable": false, "lang": "es"}
+{"qid": "es_dev_u02", "query": "¿Quién pintó el techo de la Capilla Sixtina?", "relevant_ids": [], "answerable": false, "lang": "es"}
+{"qid": "es_dev_u03", "query": "¿Cuánto cuesta un abono mensual de metro en Madrid?", "relevant_ids": [], "answerable": false, "lang": "es"}
+{"qid": "es_dev_u04", "query": "¿Cuáles son los síntomas de la anemia por falta de hierro?", "relevant_ids": [], "answerable": false, "lang": "es"}
+{"qid": "es_dev_u05", "query": "¿Qué equipo ganó la final de la Liga de Campeones de 2018?", "relevant_ids": [], "answerable": false, "lang": "es"}
+{"qid": "es_dev_u06", "query": "¿Cómo cambio el aceite del motor diésel de un coche?", "relevant_ids": [], "answerable": false, "lang": "es"}
+{"qid": "es_dev_u07", "query": "¿Cuál era la población de Japón en 2024?", "relevant_ids": [], "answerable": false, "lang": "es"}
+{"qid": "es_dev_u08", "query": "¿Qué calendario de vacunación se recomienda para los cachorros?", "relevant_ids": [], "answerable": false, "lang": "es"}
+{"qid": "es_dev_u09", "query": "¿A qué precio cerraron las acciones de Tesla el viernes pasado?", "relevant_ids": [], "answerable": false, "lang": "es"}
+{"qid": "es_dev_u10", "query": "¿Qué norma ISO regula la seguridad de las sillas infantiles para coches?", "relevant_ids": [], "answerable": false, "lang": "es"}
+{"qid": "es_dev_u11", "query": "¿Cuántos carriles tiene el puente Golden Gate?", "relevant_ids": [], "answerable": false, "lang": "es"}
+{"qid": "es_dev_u12", "query": "¿Qué tipo impositivo se aplica a las ganancias de capital en España?", "relevant_ids": [], "answerable": false, "lang": "es"}
