@@ -1,0 +1,4 @@
+metodo,generacion_s,recuperacion_s,total_s
+Reranking,0,5.349458473,5.349458473
+Híbrido + HyDE,2.499412103,0.153608932,2.653021035
+Traducción + reranking,0.935918223,5.590549673,6.526467896

@@ -1,0 +1,50 @@
+{
+  "git_commit": "b972e312d5ecda1c52772d5ae4c8305e2da8f8a0",
+  "decision": {
+    "dataset": "data/queries/dev_qrels_v2.json",
+    "dataset_sha256": "7aef602928bc98c8f2ea033a4945b324165c4f484de101962a7f0e8a86f869d7",
+    "version": "ampliada_v2",
+    "queries": 40,
+    "rule": "En español, el límite inferior del IC 95 % del bootstrap pareado de la diferencia de nDCG@10 debe ser mayor que cero frente a ambos comparadores.",
+    "comparisons": "data/results/dev_v2_bootstrap.csv",
+    "bootstrap": {"samples": 10000, "seed": 20261227, "rng": "NumPy default_rng", "unit": "consulta", "replacement": true, "percentiles": [2.5, 97.5]},
+    "es": "Traducción al inglés + híbrida + reranking",
+    "en": "Híbrida + reranking sin traducción"
+  },
+  "translation": {
+    "model": "qwen3:8b",
+    "backend": "UC3M /api/chat",
+    "model_revision": null,
+    "role": "user",
+    "prompt": "Translate the following Spanish research search query into English. Preserve the meaning and technical terminology. Do not add information or answer it. Return only the English translation.\n\n{query}",
+    "input": "Solo el campo query en español",
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 8192,
+    "think": false,
+    "stream": false,
+    "other_options": "Valores predeterminados del servidor"
+  },
+  "index": {
+    "corpus_documents": 4000,
+    "chunks": 114494,
+    "chunk_words": 300,
+    "overlap": 0.15,
+    "chunk_index_sha256": "412428e0ff69a44b6d162b8d0808f860eda9e0d15eda2aff441bbca15d816c17",
+    "corpus_sha256": "6c59026798938dd87234f91e5d07233fe48ed216d26d860174e5d783c49e8f78",
+    "lemma_cache_sha256": "60984141356bae42c6111adc205781c9554ef50f7435a29db62df9ce6394d9c1",
+    "embeddings_sha256": "3865adc4a4a15cf8eee44ddfddb2799b7ead43b246ebfdf644cfb8fe26a121d3",
+    "chroma_sqlite_sha256": "ee7519695c4249a1714230fe69af00aba6553aec1f7a1522b8b00797585e537b",
+    "evaluation": "Coseno exacto sobre todos los fragmentos. Chroma se identifica para trazabilidad."
+  },
+  "retrieval": {
+    "lexical": {"spacy": "3.8.18", "model": "en_core_web_sm 3.8.0", "pos": ["ADJ", "NOUN", "PROPN", "VERB"], "phrases_min_count": 5, "phrases_threshold": 20, "no_below": 5, "no_above": 0.5, "bm25": "bm25s Lucene", "k1": 1.5, "b": 0.75},
+    "dense": {"model": "BAAI/bge-m3", "local_revision": "5617a9f61b028005a4858fdac845db406aefb181", "max_seq_length": 4096, "dimensions": 1024, "normalize": true, "query_prefix": "", "stored_dtype": "float16", "scoring_dtype": "float32"},
+    "fusion": {"method": "RRF", "k": 60, "inputs": ["BM25", "dense"]},
+    "reranker": {"model": "BAAI/bge-reranker-v2-m3", "local_revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e", "depth_chunks": 50, "max_length": 1024, "batch_size": 16},
+    "device_dev": "Apple Silicon MPS, fp16",
+    "ranking": "Máximo por artículo, orden estable, solo puntuaciones positivas",
+    "metrics": ["Recall@5", "Recall@10", "MRR@10", "nDCG@10"]
+  },
+  "evaluation_status": "Detenida antes de ejecutar. Las 54 consultas ya informaron decisiones de desarrollo y selección de variantes. El servidor no proporciona una revisión inmutable de qwen3:8b en los registros disponibles."
+}

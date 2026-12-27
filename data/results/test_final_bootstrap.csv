@@ -1,0 +1,9 @@
+n_consultas,metodo_a,metodo_b,metrica,diferencia_a_menos_b,ic95_inferior,ic95_superior,muestras,semilla
+100,Traducción + reranking,Reranking,Recall@5,0.110000000,0.050000000,0.180000000,10000,20261227
+100,Traducción + reranking,Reranking,Recall@10,0.100000000,0.040000000,0.170000000,10000,20261227
+100,Traducción + reranking,Reranking,MRR@10,0.174821429,0.108497917,0.245036607,10000,20261227
+100,Traducción + reranking,Reranking,nDCG@10,0.156652187,0.094585406,0.222616744,10000,20261227
+100,Traducción + reranking,Híbrido + HyDE,Recall@5,0.130000000,0.040000000,0.220000000,10000,20261227
+100,Traducción + reranking,Híbrido + HyDE,Recall@10,0.090000000,0.020000000,0.160000000,10000,20261227
+100,Traducción + reranking,Híbrido + HyDE,MRR@10,0.282543651,0.196078869,0.368138889,10000,20261227
+100,Traducción + reranking,Híbrido + HyDE,nDCG@10,0.235563836,0.159143126,0.313368788,10000,20261227
