@@ -11,7 +11,7 @@ Proyecto final de **Procesamiento del Lenguaje Natural** (Máster en IA Aplicada
 | Hito | Contenido | Notebook | Estado |
 |---|---|---|---|
 | 1 | Corpus, preprocesado con spaCy, consultas de evaluación y baselines dispersos (TF-IDF, BM25) | `milestone1/milestone_1.ipynb` | Hecho |
-| 2 | Sistema RAG: recuperación densa e híbrida (bge-m3 + Chroma + BM25) y generación con un LLM de pesos abiertos | `milestone_2.ipynb` | Hecho |
+| 2 | Sistema RAG: recuperación densa e híbrida (bge-m3 + Chroma + BM25) y generación con un LLM de pesos abiertos | `milestone2/milestone_2.ipynb` | Hecho |
 | 3 | Extensión: modelado de tópicos o LoRA/QLoRA | — | Pendiente |
 
 ## Resultados
@@ -27,7 +27,7 @@ Proyecto final de **Procesamiento del Lenguaje Natural** (Máster en IA Aplicada
 | Híbrida + re-ranking | **0,796** | **0,833** | **0,698** | **77,8 %** | **0,537** |
 | Híbrida + HyDE | 0,722 | 0,778 | 0,559 | 68,5 % | 0,463 |
 
-Con `qwen3:8b` (temperatura 0, recuperación híbrida, K = 5): 100 % citas válidas, 100 % idioma correcto, 88,9 % abstención con prompt (100 % con umbral de coseno 0,597) y 80 % en diferencias con la línea del usuario. Detalle, análisis de errores y limitaciones en [MILESTONE_1.md](milestone1/MILESTONE_1.md) y [MILESTONE_2.md](MILESTONE_2.md).
+Con `qwen3:8b` (temperatura 0, recuperación híbrida, K = 5): 100 % citas válidas, 100 % idioma correcto, 88,9 % abstención con prompt (100 % con umbral de coseno 0,597) y 80 % en diferencias con la línea del usuario. Detalle, análisis de errores y limitaciones en [MILESTONE_1.md](milestone1/MILESTONE_1.md) y [MILESTONE_2.md](milestone2/MILESTONE_2.md).
 
 ## Cómo ejecutarlo
 
@@ -88,27 +88,29 @@ python src/rag.py models                 # comprobar que están qwen3:8b y llama
 python src/rag.py ask "¿Qué artículos tratan el aprendizaje por refuerzo seguro?"
 ```
 
-La evaluación completa se lanza desde `milestone_2.ipynb` (secciones 2 y 3: recuperación con re-ranking, HyDE y consultas en español; generación, juez y análisis de errores). También desde la terminal:
+La evaluación completa se lanza desde `milestone2/milestone_2.ipynb` (secciones 2 y 3: recuperación con re-ranking, HyDE y consultas en español; generación, juez y análisis de errores). También desde la terminal:
 
 ```bash
 python src/rag.py hyde                   # pasajes HyDE de las consultas (108 llamadas al LLM)
 python src/rag.py calibrate              # umbral de abstención (sin LLM)
 python src/rag.py run                    # respuestas a los 4 conjuntos (141 llamadas) y juicios (~260 llamadas)
-python src/rag.py report                 # tablas en Markdown para MILESTONE_2.md
+python src/rag.py report                 # tablas en Markdown para milestone2/MILESTONE_2.md
 python src/dspy_rag.py compile           # optimiza el prompt con DSPy (BootstrapFewShot)
 python src/dspy_rag.py run               # respuestas del programa DSPy sin optimizar y compilado
 python src/dspy_rag.py report            # comparación con el prompt manual
 python app.py                            # demo de chat en http://127.0.0.1:7860
 ```
 
-Todas las llamadas al LLM se guardan en `data/results/` y se reanudan si el servidor falla. Después de `run` hay que valorar a mano las 25 respuestas de `data/results/review_*.csv` (columnas `humano_faithfulness`: F/P/U y `humano_relevance`: R/P/I) para validar el juez. Detalle en [MILESTONE_2.md](MILESTONE_2.md).
+Todas las llamadas al LLM se guardan en `data/results/` y se reanudan si el servidor falla. Después de `run` hay que valorar a mano las 25 respuestas de `data/results/review_*.csv` (columnas `humano_faithfulness`: F/P/U y `humano_relevance`: R/P/I) para validar el juez. Detalle en [MILESTONE_2.md](milestone2/MILESTONE_2.md).
 
 ## Estructura del repositorio
 
 ```
 research-assistant/
-├── milestone_2.ipynb                  # notebook del Hito 2                              [git]
-├── MILESTONE_2.md                     # informe del Hito 2                               [git]
+├── PLANNING.md                        # inventario, correcciones y plan hasta la entrega final [git]
+├── milestone2/
+│   ├── milestone_2.ipynb              # notebook del Hito 2                              [git]
+│   └── MILESTONE_2.md                 # informe del Hito 2                               [git]
 ├── app.py                             # demo de chat (Gradio)                            [git]
 ├── milestone1/
 │   ├── milestone_1.ipynb              # notebook del Hito 1                              [git]

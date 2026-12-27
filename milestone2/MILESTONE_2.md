@@ -57,7 +57,7 @@ python src/rag.py run                     # respuestas y juicios (cacheados en d
 python src/rag.py report                  # tablas de este informe
 ```
 
-La evaluación completa está en `milestone_2.ipynb`. Más detalle en el [README](README.md#6-hito-2-índice-denso-y-sistema-rag).
+La evaluación completa está en `milestone_2.ipynb`. Más detalle en el [README](../README.md#6-hito-2-índice-denso-y-sistema-rag).
 
 ## Siguiente paso
 

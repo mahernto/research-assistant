@@ -19,6 +19,7 @@ data/smoke/
 
 # Borrador generado por el notebook (se entrega MILESTONE_1.md)
 MILESTONE_1_draft.md
+milestone_2_copy.ipynb
 
 # Python / Jupyter
 __pycache__/
