@@ -1,0 +1,9 @@
+conjunto,idioma,configuración,Recall@5,Recall@10,MRR@10,nDCG@10,relevante en contexto,recall en contexto,artículos distintos
+test_final,es,base,0.93,0.96,0.900833,0.915109,0.93,0.93,2.51
+test_final,es,elegida,0.93,0.96,0.900833,0.915109,0.93,0.93,5.0
+test_final,en,base,0.97,0.98,0.9395,0.949356,0.96,0.96,2.38
+test_final,en,elegida,0.97,0.98,0.9395,0.949356,0.97,0.97,5.0
+hitos54,es,base,0.796296,0.814815,0.707922,0.734116,0.777778,0.777778,3.333333
+hitos54,es,elegida,0.796296,0.814815,0.707922,0.734116,0.796296,0.796296,5.0
+hitos54,en,base,0.796296,0.833333,0.694444,0.728435,0.777778,0.777778,3.259259
+hitos54,en,elegida,0.796296,0.833333,0.694444,0.728435,0.796296,0.796296,5.0

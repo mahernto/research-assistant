@@ -355,6 +355,7 @@ class HybridRetriever:
         self.sparse = sparse or utils.SparseIndex(chunks_df)
         self.dense = DenseRetriever(key, client)
         self.dense_depth = dense_depth
+        self.abstracts = None      # retrieval_extras.AbstractIndex: tercer ranking, por el resumen del artículo
 
     def search(self, query, k=5):
         """Los k fragmentos con mayor puntuación RRF, de más a menos.
@@ -364,13 +365,15 @@ class HybridRetriever:
         """
         bm25 = self.sparse.bm25_scores(self.sparse.preprocess([query])[0])        # (n_chunks,)
 
-        res = self.dense.col.query(query_embeddings=self.dense.embed_queries([query]),
-                                   n_results=self.dense_depth, include=['distances'])
+        q_emb = self.dense.embed_queries([query])
+        res = self.dense.col.query(query_embeddings=q_emb, n_results=self.dense_depth, include=['distances'])
         dense = np.zeros(len(self.chunk_ids))                                    # 0 = no recuperado
         rows = [self.row_of[cid] for cid in res['ids'][0]]
         dense[rows] = 2.0 - np.array(res['distances'][0])                         # 1 + coseno, como exact_scores
 
         fused = rrf_scores(bm25[None, :], dense[None, :])[0]
+        if self.abstracts is not None:
+            fused = fused + self.abstracts.boost(q_emb[0])
         top = np.argsort(-fused, kind='stable')[:k]
         top_ids = [self.chunk_ids[i] for i in top]
 

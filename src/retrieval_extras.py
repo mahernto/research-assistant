@@ -6,6 +6,8 @@
 - HyDE (Gao et al., 2023): el LLM escribe un pasaje hipotético que responde a la consulta (rag.run_hyde) y se busca
   ese pasaje en lugar de la consulta. Acerca el vocabulario de la consulta al de los artículos y, con consultas en
   español, la lleva al inglés de la colección.
+- Límite por artículo: como mucho max_per_doc fragmentos del mismo artículo entre los K del contexto.
+- Índice de resúmenes: título + resumen de cada artículo como tercer ranking en el RRF (AbstractIndex).
 - Recall del contexto: si el artículo relevante está entre los K fragmentos que de verdad recibe el LLM.
 
 Todas las funciones de evaluación devuelven matrices (n_consultas, n_chunks) en el orden de chunks_df, como las de la
@@ -26,6 +28,8 @@ RERANK_DEPTH = 50          # fragmentos de la primera etapa que se re-puntúan (
 RERANK_MAX_LENGTH = 1024   # consulta + fragmento (~520 tokens de mediana; el p95 de los fragmentos es ~660)
 RERANK_BATCH = 16
 CACHE_DIR = os.path.join(utils.DATA_DIR, 'results')
+ABSTRACTS_FILE = os.path.join(dense.EMB_DIR, f'{dense.DEFAULT_MODEL}_abstracts.npy')
+ABSTRACT_DEPTH = 100       # artículos (por su resumen) que suman en la fusión
 
 
 def _sigmoid(x):
@@ -49,20 +53,76 @@ class Reranker:
         return s if (s.min() >= 0 and s.max() <= 1) else _sigmoid(s)   # algunas versiones devuelven logits
 
 
+def limit_per_doc(items, k, max_per_doc=None, key=lambda h: h['doc_id']):
+    """Los k primeros de items (ya ordenados) con como mucho max_per_doc por artículo, sin cambiar el orden.
+
+    Si con el límite no se llega a k, se completa con los descartados mejor situados."""
+    if max_per_doc is None:
+        return list(items[:k])
+    chosen, skipped, count = [], [], {}
+    for i, item in enumerate(items):
+        doc = key(item)
+        if count.get(doc, 0) < max_per_doc:
+            chosen.append(i)
+            count[doc] = count.get(doc, 0) + 1
+            if len(chosen) == k:
+                break
+        else:
+            skipped.append(i)
+    chosen += skipped[:k - len(chosen)]
+    return [items[i] for i in sorted(chosen)]
+
+
+def rerank_text(title, text, with_title):
+    """Texto que puntúa el cross-encoder: el fragmento, opcionalmente precedido del título de su artículo."""
+    return f'{title}\n{text}' if with_title else text
+
+
+class AbstractIndex:
+    """Índice de artículos: embedding de «título. resumen». Los fragmentos de los ABSTRACT_DEPTH artículos más
+    parecidos a la consulta suman 1 / (RRF_K + posición del artículo), como un tercer método en el RRF."""
+
+    def __init__(self, docs_df, chunks_df, dense_retriever=None, path=ABSTRACTS_FILE, depth=ABSTRACT_DEPTH):
+        self.depth = depth
+        if os.path.exists(path):
+            emb = np.load(path)
+        else:
+            texts = [dense_retriever.cfg['passage_prefix'] + f'{t}. {a}'
+                     for t, a in zip(docs_df['title'], docs_df['abstract'])]
+            emb = dense_retriever.model.encode(texts, batch_size=dense_retriever.cfg['batch_size'],
+                                               normalize_embeddings=True, convert_to_numpy=True,
+                                               show_progress_bar=True)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            np.save(path, emb.astype(np.float32))
+        assert len(emb) == len(docs_df), f'{path} no corresponde al corpus: borradlo y volved a lanzarlo'
+        self.emb = emb.astype(np.float32)
+        row = {d: i for i, d in enumerate(docs_df['doc_id'])}
+        self.doc_of_chunk = np.array([row[d] for d in chunks_df['doc_id']])
+
+    def boost(self, q_emb):
+        """q_emb: (dim,) normalizado -> (n_chunks,) con la aportación RRF del resumen de cada fragmento."""
+        order = np.argsort(-(self.emb @ q_emb), kind='stable')[:self.depth]
+        by_doc = np.zeros(len(self.emb))
+        by_doc[order] = 1.0 / (dense.RRF_K + np.arange(1, len(order) + 1))
+        return by_doc[self.doc_of_chunk]
+
+
 class RerankRetriever:
     """Búsqueda híbrida (primera etapa) + re-ranking con cross-encoder. Misma interfaz que dense.HybridRetriever."""
 
-    def __init__(self, hybrid, reranker=None, depth=RERANK_DEPTH):
+    def __init__(self, hybrid, reranker=None, depth=RERANK_DEPTH, max_per_doc=None, title=False):
         self.hybrid, self.depth = hybrid, depth
+        self.max_per_doc, self.title = max_per_doc, title
         self.reranker = reranker or Reranker()
         self.dense = hybrid.dense           # para el umbral de abstención (rag.top_cosine)
 
     def search(self, query, k=5):
         hits = self.hybrid.search(query, k=self.depth)
-        scores = self.reranker.score(query, [h['text'] for h in hits])
-        order = np.argsort(-scores, kind='stable')[:k]
-        return [{**hits[i], 'score_hybrid': hits[i]['score'], 'score': float(scores[i]), 'pos_hybrid': int(i) + 1}
-                for i in order]
+        scores = self.reranker.score(query, [rerank_text(h.get('title', ''), h['text'], self.title) for h in hits])
+        order = np.argsort(-scores, kind='stable')
+        ranked = [{**hits[i], 'score_hybrid': hits[i]['score'], 'score': float(scores[i]), 'pos_hybrid': int(i) + 1}
+                  for i in order]
+        return limit_per_doc(ranked, k, self.max_per_doc)
 
 
 # --------------------------------------------------------------------------------------------------

@@ -1,0 +1,31 @@
+﻿qid;diferencias;notas
+r01;PARTIAL;solo una frase genérica al final
+r02;YES;
+r03;YES;
+r04;YES;
+r05;PARTIAL;repite la misma diferencia genérica
+r06;YES;
+r07;YES;
+r08;YES;
+r09;NO;lista artículos sin compararlos con el dropout
+r10;YES;
+r11;YES;
+r12;PARTIAL;una sola frase global
+r13;YES;
+r14;YES;
+r15;YES;
+r16;YES;
+r17;YES;
+r18;PARTIAL;diferencia vaga
+r19;YES;
+r20;YES;
+r21;NO;resume artículos sin compararlos
+r22;YES;
+r23;PARTIAL;genérica e inventa que es solo software
+r24;YES;
+r25;PARTIAL;una sola frase global
+r26;YES;
+r27;YES;
+r28;YES;
+r29;PARTIAL;se contradice
+r30;PARTIAL;superficial

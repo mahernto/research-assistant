@@ -20,11 +20,28 @@ Aplicación C (asistente de investigación, 4 000 artículos de arXiv). Hitos 1 
 
 ## 2. Qué corregir
 
+**Estado (28-12-2026).** Recuperación cerrada. Evaluación cerrada con dos limitaciones: juez mayor descartado por falta de cómputo y dos hojas de revisión no independientes.
+
+| Punto | Estado |
+|---|---|
+| R1 (traducción), R2 (re-ranking), R5 (desarrollo y test nuevo) | Hecho |
+| R1b (textos no ingleses) | Hecho: 5 artículos listados en `corpus_languages.csv`; no se borran |
+| R3 (límite por artículo) | Hecho: adoptado, 1 fragmento por artículo |
+| R4 (índice de resúmenes, título en el re-ranking) | Probado y no adoptado: el IC 95 % de la mejora incluye el 0 |
+| Cobertura documental | Hecho (notebook 3.5) |
+| Juicios agrupados (15 consultas, 342 pares) | Hecho |
+| Juez por afirmaciones | Ejecutado con `llama3.1:8b` (κ ≈ 0 con la revisión). Juez mayor descartado: sin cómputo suficiente |
+| Temperatura | 0, 0,2 y 0,7 comparadas: citas y abstención iguales, se mantiene 0. Fidelidad no comparable con este juez |
+| 2 anotadores | Dos hojas rellenadas, no independientes |
+| "Diferencias" | Ampliado a 30 líneas |
+
+El servidor lista `qwen3:32b` y `llama3.3:70b`, pero el 28-12 no respondían en 200 s (el 70B solo cabe en parte en su GPU).
+
 ### Recuperación (lo más urgente)
 | # | Problema | Evidencia | Arreglo |
 |---|---|---|---|
 | R1 | **BM25 en español contamina el contexto** | `doc_2504.12177` sale en 35 de 54 consultas en español y `doc_2504.12180` en 32. En inglés, ningún documento pasa de 3. Híbrida ES (R@10 0,500, MRR 0,246) peor que densa sola (0,519, 0,419) | Traducir la consulta al inglés antes de recuperar (o usar solo densa en español) |
-| R1b | Causa probable, por confirmar | Parecen textos en español dentro del corpus: coinciden palabras como "que" o "para", que el preprocesado inglés no elimina | Revisar su texto y detectar el idioma de todo el corpus |
+| R1b | Textos no ingleses en el corpus | El cuerpo de algunos artículos está en español o portugués y coinciden palabras como "que" o "para" | Revisar su texto y detectar el idioma de todo el corpus |
 | R2 | El generador usa la híbrida, no el re-ranking | Contexto @5: 70,4 % frente a 77,8 % | Activar `rerank` |
 | R3 | 5 fragmentos no son 5 artículos | Media de 3,4 a 3,9 artículos distintos en el contexto | Máximo 1-2 fragmentos por artículo |
 | R4 | Fragmentos sin título ni resumen como contexto de búsqueda | Fragmentos intermedios pierden el tema | Probar un índice de resúmenes fusionado con RRF (barato, no recalcula los 114 000) |
@@ -42,7 +59,7 @@ Recall@5 y @10 son obligatorios en el enunciado: se reportan ambos, no se cambia
 ### Entrega y código
 - MILESTONE_1 (1 150 palabras) y MILESTONE_2 (803) superan previsiblemente 1 página.
 - `requirements.txt` sin versiones; en el equipo de desarrollo actual hay Python 3.14 y faltan las librerías (hace falta un venv 3.12).
-- `milestone2/milestone_2_copy.ipynb` sobrante, `.gitignore` modificado sin commit, sin tests, TLS desactivado (`VERIFY_SSL=False`).
+- `.gitignore` modificado sin commit, sin tests, TLS desactivado (`VERIFY_SSL=False`).
 
 ## 3. Qué falta
 
@@ -87,6 +104,36 @@ La traducción por sí sola no cumple el requisito de tópicos o LoRA: lo cubre 
 4. Extensión: traducción (`src/translate.py`, se adelanta a la fase 2 porque arregla R1), tópicos y novedad (`src/topics.py`) y etiqueta de enfoque.
 5. Back y front (`app.py` pasa a `backend/` y `frontend/`).
 6. Limpieza, informe y presentación.
+
+## 5. Guía de ejecución (en primer plano, desde la raíz)
+
+El medio principal es `milestone2/milestone_2.ipynb`, ejecutado en orden: cubre los pasos de abajo salvo las pruebas unitarias. Los comandos quedan como alternativa en terminal.
+
+```bash
+conda create -n nlp python=3.12 -y && conda activate nlp
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm
+export UC3M_LLM_KEY=...
+
+python -m unittest discover -s tests -v
+python src/verify_retrieval.py          # cifras guardadas
+python src/tune_retrieval.py check      # índices; si falla, parar
+python src/corpus_lang.py               # R1b
+python src/tune_retrieval.py dev        # R3 y R4: decide la configuración
+python src/tune_retrieval.py test       # solo si la configuración cambia; una vez
+python src/rag.py models                # ver qué juez grande hay
+python src/rag.py temperature --judge <juez>
+#   poner la temperatura elegida en TEMPERATURE (src/rag.py)
+python src/rag.py run --retriever bilingual --judge <juez>
+#   rellenar review_*.csv (anotador 1) y review_*_anotador2.csv (anotador 2), por separado
+python src/rag.py report --retriever bilingual --judge <juez>
+python src/pool_eval.py export          # rellenar pool_review.csv (0/1) y después:
+python src/pool_eval.py score
+```
+
+- `<juez>`: un modelo grande del servidor, por ejemplo `qwen3:32b` o `llama3.3:70b`, si `models` los lista.
+- Las llamadas al LLM se guardan en `data/results/` y se reanudan si se corta: basta repetir el comando.
+- Son muchas llamadas al servidor compartido: unas 2 300 en `temperature` (con `--limit 20`, la mitad) y unas 1 300 en `run`.
 
 ## Verificación
 - Las cifras del Hito 1 se reproducen exactas antes de tocar nada.

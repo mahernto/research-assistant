@@ -219,6 +219,7 @@ def timing(responses, key='seconds_total'):
 # LLM como juez
 # --------------------------------------------------------------------------------------------------
 LEVELS = {'faithfulness': ['FAITHFUL', 'PARTIAL', 'UNFAITHFUL'],
+          'faithfulness_claims': ['FAITHFUL', 'PARTIAL', 'UNFAITHFUL'],
           'relevance': ['RELEVANT', 'PARTIAL', 'IRRELEVANT'],
           'differences': ['YES', 'PARTIAL', 'NO']}
 SCORE = {0: 1.0, 1: 0.5, 2: 0.0}   # posición en LEVELS -> puntuación
@@ -318,6 +319,66 @@ def judge_summary(judgements, criterion):
 
 
 # --------------------------------------------------------------------------------------------------
+# Fidelidad por afirmaciones (tipo FActScore): separar la respuesta y verificar cada afirmación
+# --------------------------------------------------------------------------------------------------
+CLAIMS_SCHEMA = {'type': 'object', 'properties': {'claims': {'type': 'array', 'items': {'type': 'string'}}},
+                 'required': ['claims']}
+SUPPORT_SCHEMA = {'type': 'object', 'properties': {'reasoning': {'type': 'string'}, 'supported': {'type': 'boolean'}},
+                  'required': ['reasoning', 'supported']}
+
+
+def claims_messages(question, answer):
+    user = ('Split the ANSWER into atomic factual claims about papers. Write each claim in English, self-contained, '
+            'and keep the paper identifier it refers to (e.g. doc_2504.03160). Do not add, correct or merge '
+            'information. Skip statements that are only about the user and not about any paper.\n\n'
+            f'<request>\n{question}\n</request>\n\n<answer>\n{answer}\n</answer>\n\n'
+            'Reply with a JSON object with the key "claims" (list of strings).')
+    return [{'role': 'system', 'content': JUDGE_SYSTEM}, {'role': 'user', 'content': user}]
+
+
+def support_messages(question, context, claim):
+    user = ('Decide whether the CLAIM is supported by the CONTEXT. A statement that is true but absent from the '
+            'CONTEXT is not supported, and neither is one attributed to the wrong paper. What the claim says about '
+            "the user's own work counts as supported if it matches the REQUEST.\n\n"
+            f'<context>\n{context}\n</context>\n\n<request>\n{question}\n</request>\n\n'
+            f'<claim>\n{claim}\n</claim>\n\n'
+            'Reply with a JSON object with the keys "reasoning" and "supported" (true or false), in this order.')
+    return [{'role': 'system', 'content': JUDGE_SYSTEM}, {'role': 'user', 'content': user}]
+
+
+def _json_object(text):
+    text = re.sub(r'<think>.*?</think>', '', text or '', flags=re.S)
+    m = re.search(r'\{.*\}', text, flags=re.S)
+    if not m:
+        return None
+    try:
+        return json.loads(m.group(0))
+    except ValueError:
+        return None
+
+
+def parse_claims(text):
+    """Lista de afirmaciones (puede ser vacía) o None si la salida no es válida."""
+    claims = (_json_object(text) or {}).get('claims')
+    if not isinstance(claims, list):
+        return None
+    return [str(c).strip() for c in claims if str(c).strip()]
+
+
+def parse_support(text):
+    value = (_json_object(text) or {}).get('supported')
+    return value if isinstance(value, bool) else None
+
+
+def claims_judgement(claims, supported):
+    """score = fracción respaldada; veredicto en los niveles de 'faithfulness' para comparar con las personas."""
+    score = float(np.mean(supported))
+    verdict = 'FAITHFUL' if score == 1 else 'PARTIAL' if score >= 0.5 else 'UNFAITHFUL'
+    return {'verdict': verdict, 'score': score, 'reasoning': f'{sum(supported)}/{len(claims)} afirmaciones respaldadas',
+            'unsupported_claims': [c for c, ok in zip(claims, supported) if not ok]}
+
+
+# --------------------------------------------------------------------------------------------------
 # Verificación manual del juez: revisión a ciegas y kappa de Cohen
 # --------------------------------------------------------------------------------------------------
 REVIEW_COLUMNS = ['qid', 'consulta', 'respuesta', 'contexto', 'humano_faithfulness', 'humano_relevance', 'notas']
@@ -326,21 +387,38 @@ _ALIASES = {'F': 'FAITHFUL', 'R': 'RELEVANT', 'P': 'PARTIAL', 'U': 'UNFAITHFUL',
             'IRRELEVANTE': 'IRRELEVANT'}
 
 
-def export_review(responses, path, n=25, seed=SEED):
-    """Muestra aleatoria de n respuestas para valorarlas a mano SIN ver el veredicto del juez. Escribe un CSV
-    (separador ';', se abre con Excel o Numbers) con las columnas humano_* vacías, que se rellenan con los mismos
-    niveles que el juez (FAITHFUL/PARTIAL/UNFAITHFUL y RELEVANT/PARTIAL/IRRELEVANT, o sus iniciales F/P/U, R/P/I).
-    Si el fichero ya existe no se sobrescribe. Devuelve la lista de qid de la muestra."""
-    if os.path.exists(path):
-        return [row['qid'] for row in load_review_rows(path)]
-    sample = sorted(random.Random(seed).sample(list(responses), min(n, len(responses))), key=lambda r: r['qid'])
+def second_review_path(path):
+    return path[:-len('.csv')] + '_anotador2.csv'
+
+
+def _write_review(rows, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8-sig', newline='') as f:
         w = csv.DictWriter(f, fieldnames=REVIEW_COLUMNS, delimiter=';')
         w.writeheader()
-        for r in sample:
-            w.writerow({'qid': r['qid'], 'consulta': r['query'], 'respuesta': r['answer'], 'contexto': r['context'],
-                        'humano_faithfulness': '', 'humano_relevance': '', 'notas': ''})
+        w.writerows(rows)
+
+
+def _ensure_second_review(path):
+    """Copia en blanco de la muestra para el segundo anotador (no ve las valoraciones del primero)."""
+    other = second_review_path(path)
+    if not os.path.exists(other):
+        _write_review([{**row, 'humano_faithfulness': '', 'humano_relevance': '', 'notas': ''}
+                       for row in load_review_rows(path)], other)
+
+
+def export_review(responses, path, n=25, seed=SEED):
+    """Muestra aleatoria de n respuestas para valorarlas a mano SIN ver el veredicto del juez. Escribe un CSV
+    (separador ';', se abre con Excel o Numbers) con las columnas humano_* vacías, que se rellenan con los mismos
+    niveles que el juez (FAITHFUL/PARTIAL/UNFAITHFUL y RELEVANT/PARTIAL/IRRELEVANT, o sus iniciales F/P/U, R/P/I).
+    Si el fichero ya existe no se sobrescribe. Crea además la hoja del segundo anotador. Devuelve los qid."""
+    if os.path.exists(path):
+        _ensure_second_review(path)
+        return [row['qid'] for row in load_review_rows(path)]
+    sample = sorted(random.Random(seed).sample(list(responses), min(n, len(responses))), key=lambda r: r['qid'])
+    _write_review([{'qid': r['qid'], 'consulta': r['query'], 'respuesta': r['answer'], 'contexto': r['context'],
+                    'humano_faithfulness': '', 'humano_relevance': '', 'notas': ''} for r in sample], path)
+    _ensure_second_review(path)
     return [r['qid'] for r in sample]
 
 
@@ -375,7 +453,11 @@ def review_agreement(judgements, human):
     """judgements: {criterio: {qid: parse_judge}}; human: load_review(). Una fila por criterio con el acuerdo
     exacto, el acuerdo en la decisión binaria (nivel superior frente al resto) y el kappa de Cohen."""
     rows = []
+    if 'faithfulness' in human:          # las personas valoran una vez la fidelidad y se compara con los dos jueces
+        human = {**human, 'faithfulness_claims': human['faithfulness']}
     for crit, hum in human.items():
+        if crit not in judgements:
+            continue
         qids = [q for q in hum if judgements.get(crit, {}).get(q)]
         j = [judgements[crit][q]['verdict'] for q in qids]
         h = [hum[q] for q in qids]
@@ -383,6 +465,17 @@ def review_agreement(judgements, human):
         rows.append({'criterio': crit, 'casos': len(qids), 'coinciden': int(sum(x == y for x, y in zip(j, h))),
                      'coinciden (bueno/no)': int(sum((x == top) == (y == top) for x, y in zip(j, h))),
                      'kappa de Cohen': cohen_kappa(j, h, LEVELS[crit])})
+    return rows
+
+
+def annotator_agreement(a, b):
+    """Acuerdo y kappa entre dos revisiones manuales (salidas de load_review)."""
+    rows = []
+    for crit in a:
+        qids = [q for q in a[crit] if q in b.get(crit, {})]
+        x, y = [a[crit][q] for q in qids], [b[crit][q] for q in qids]
+        rows.append({'criterio': crit, 'casos': len(qids), 'coinciden': int(sum(i == j for i, j in zip(x, y))),
+                     'kappa de Cohen': cohen_kappa(x, y, LEVELS[crit])})
     return rows
 
 

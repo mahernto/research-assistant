@@ -18,6 +18,8 @@ Proyecto final de **Procesamiento del Lenguaje Natural** (Máster en IA Aplicada
 
 El [informe de recuperación](data/results/test_final_informe.md) recoge el test independiente de 100 consultas y la comparación histórica con los Hitos 1 y 2. Para comprobar las métricas y los intervalos a partir de los rankings guardados, ejecuta `python src/verify_retrieval.py`. La verificación no requiere modelos ni acceso al servidor.
 
+La selección de mejoras de la recuperación (`src/tune_retrieval.py`), la evaluación de las respuestas y el orden de ejecución están en [PLANNING.md](PLANNING.md), sección 5.
+
 La demo y `python src/rag.py ask` traducen al inglés las consultas en español con `qwen3:8b` y aplican reranking en ambos idiomas. El generador recibe la pregunta original. La aplicación usa los fragmentos, Chroma y el [archivo de configuración](data/results/retrieval_frozen_20261227.json). Para consultar con las variantes del Hito 2, usa `--retriever hybrid` o `--retriever rerank`.
 
 El test final calculó el coseno exacto sobre todos los fragmentos. En la aplicación, Chroma recupera los 1.000 vecinos más próximos con HNSW. La búsqueda híbrida combina esos resultados con BM25 y el reranker reordena los primeros 50 fragmentos.

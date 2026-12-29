@@ -19,7 +19,7 @@ matplotlib
 pymupdf
 
 # NLP / recuperación
-spacy
+spacy==3.8.18      # versión de la configuración de recuperación congelada
 gensim
 bm25s
 

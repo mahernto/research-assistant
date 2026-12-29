@@ -1,0 +1,23 @@
+{
+  "abstracts": false,
+  "title_rerank": false,
+  "max_per_doc": 1,
+  "dataset": "data/queries/dev_qrels_v2.json (ampliada_v2)",
+  "ndcg_delta_vs_base": {
+    "resúmenes": [
+      0.01281,
+      -0.024093,
+      0.047747
+    ],
+    "título": [
+      0.003284,
+      -0.010822,
+      0.018345
+    ],
+    "resúmenes+título": [
+      0.019637,
+      -0.020371,
+      0.058762
+    ]
+  }
+}
