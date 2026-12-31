@@ -55,7 +55,7 @@ NUM_CTX = 8192               # ventana pedida a Ollama: su valor por defecto es 
 THINKING_MODELS = ('qwen3', 'deepseek-r1')   # se desactiva el razonamiento (think=False)
 REVIEW_N = 25                # respuestas revisadas a mano para validar el juez (las transparencias piden 20-30)
 
-RESULTS_DIR = os.path.join(utils.DATA_DIR, 'results')
+RESULTS_DIR = utils.RESULTS_DIR
 Q = utils.QUERIES_DIR
 SETS = {   # conjunto -> (fichero, ¿tiene respuesta en la colección?)
     'queries': (os.path.join(Q, 'queries.jsonl'), True),                # las 54 del Hito 1, en inglés
@@ -217,7 +217,7 @@ def build_retriever(name=RETRIEVER, reranker=None, **kw):
 
 
 def translation_config():
-    with open(os.path.join(RESULTS_DIR, 'retrieval_frozen_20261227.json'), encoding='utf-8') as file:
+    with open(os.path.join(utils.CONFIG_DIR, 'retrieval_frozen_20261227.json'), encoding='utf-8') as file:
         return json.load(file)['translation']
 
 
@@ -306,21 +306,30 @@ def run_tag(model=LLM_MODEL, k=K, retriever=RETRIEVER, temperature=None):
     return f'{slug(model)}_{retriever}_k{k}' + (f'_t{temperature}' if temperature else '')
 
 
+def answers_dir(name):
+    """Carpeta de las respuestas a un conjunto: queries, research_lines, abstention o temperature."""
+    if name == 'tempdev':
+        folder = 'temperature'
+    else:
+        folder = next((f for f in ('research_lines', 'abstention') if name.startswith(f)), 'queries')
+    return os.path.join(utils.ANSWERS_DIR, folder)
+
+
 def answers_path(name, **kw):
-    return os.path.join(RESULTS_DIR, f'answers_{name}_{run_tag(**kw)}.jsonl')
+    return os.path.join(answers_dir(name), f'answers_{name}_{run_tag(**kw)}.jsonl')
 
 
 def judge_path(judge_model=JUDGE_MODEL, **kw):
-    return os.path.join(RESULTS_DIR, f'judge_{slug(judge_model)}_on_{run_tag(**kw)}.jsonl')
+    return os.path.join(utils.JUDGE_DIR, f'judge_{slug(judge_model)}_on_{run_tag(**kw)}.jsonl')
 
 
 def review_path(**kw):
-    return os.path.join(RESULTS_DIR, f'review_{run_tag(**kw)}.csv')
+    return os.path.join(utils.REVIEW_DIR, f'review_{run_tag(**kw)}.csv')
 
 
-THRESHOLD_FILE = os.path.join(RESULTS_DIR, 'abstention_threshold.json')   # se lee al llamar, no al importar
-BILINGUAL_THRESHOLD_FILE = os.path.join(RESULTS_DIR, 'abstention_threshold_bilingual.json')
-RETRIEVAL_FILE = os.path.join(RESULTS_DIR, 'retrieval_config_v2.json')
+THRESHOLD_FILE = os.path.join(utils.CONFIG_DIR, 'abstention_threshold.json')   # se lee al llamar, no al importar
+BILINGUAL_THRESHOLD_FILE = os.path.join(utils.CONFIG_DIR, 'abstention_threshold_bilingual.json')
+RETRIEVAL_FILE = os.path.join(utils.CONFIG_DIR, 'retrieval_config_v2.json')
 
 
 def threshold_file(retriever):
@@ -495,8 +504,8 @@ Request: {question}"""
 
 
 def run_hyde(queries, model=LLM_MODEL, backend=BACKEND):
-    """Pasaje hipotético de cada consulta, guardado en data/results/hyde_<modelo>.jsonl. Devuelve {qid: pasaje}."""
-    path = os.path.join(RESULTS_DIR, f'hyde_{slug(model)}.jsonl')
+    """Pasaje hipotético de cada consulta, guardado en data/results/cache/hyde_<modelo>.jsonl. Devuelve {qid: pasaje}."""
+    path = os.path.join(utils.CACHE_DIR, f'hyde_{slug(model)}.jsonl')
     wanted = {q['qid']: q['query'] for q in queries}
     done = {r['qid']: r['passage'] for r in _read(path) if wanted.get(r['qid']) == r.get('query')}
     for q in tqdm([q for q in queries if q['qid'] not in done], desc='HyDE'):

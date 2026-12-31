@@ -1,6 +1,6 @@
 """Idioma del texto de cada artículo del corpus (R1b). No modifica el corpus ni los índices.
 
-    python src/corpus_lang.py      # -> data/results/corpus_languages.csv
+    python src/corpus_lang.py      # -> data/results/retrieval/corpus_languages.csv
 
 Se detecta el idioma de hasta SAMPLE fragmentos repartidos por cada artículo (langdetect, semilla fija).
 """
@@ -14,7 +14,7 @@ from tqdm.auto import tqdm
 import utils
 
 SAMPLE = 8
-OUT = os.path.join(utils.DATA_DIR, 'results', 'corpus_languages.csv')
+OUT = os.path.join(utils.RETRIEVAL_DIR, 'corpus_languages.csv')
 
 
 def main():

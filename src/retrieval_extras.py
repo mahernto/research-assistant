@@ -27,7 +27,7 @@ RERANK_MODEL = 'BAAI/bge-reranker-v2-m3'
 RERANK_DEPTH = 50          # fragmentos de la primera etapa que se re-puntúan (valor de las transparencias)
 RERANK_MAX_LENGTH = 1024   # consulta + fragmento (~520 tokens de mediana; el p95 de los fragmentos es ~660)
 RERANK_BATCH = 16
-CACHE_DIR = os.path.join(utils.DATA_DIR, 'results')
+CACHE_DIR = utils.CACHE_DIR
 ABSTRACTS_FILE = os.path.join(dense.EMB_DIR, f'{dense.DEFAULT_MODEL}_abstracts.npy')
 ABSTRACT_DEPTH = 100       # artículos (por su resumen) que suman en la fusión
 
@@ -133,7 +133,7 @@ def rerank_scores(base_scores, query_texts, chunk_texts, chunk_ids, reranker, de
 
     base_scores: (n_consultas, n_chunks) de la primera etapa (p. ej. la híbrida). Los fragmentos re-puntuados reciben
     2 + puntuación del cross-encoder, de modo que quedan por delante del resto, que conserva su puntuación original
-    (RRF < 0,04) y su orden. Las puntuaciones del cross-encoder se guardan en data/results/<cache_name>.jsonl.
+    (RRF < 0,04) y su orden. Las puntuaciones del cross-encoder se guardan en data/results/cache/<cache_name>.jsonl.
     """
     cache_path = os.path.join(CACHE_DIR, f'{cache_name}.jsonl') if cache_name else None
     cache = {}

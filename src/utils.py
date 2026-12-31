@@ -40,6 +40,14 @@ QUERIES_DIR = os.path.join(QUESTIONS_DIR, 'queries')              # consultas de
 LINES_DIR = os.path.join(QUESTIONS_DIR, 'research_lines')         # líneas de investigación
 ABSTENTION_DIR = os.path.join(QUESTIONS_DIR, 'abstention')        # sin respuesta (test) y calibración del umbral
 DSPY_DIR = os.path.join(QUESTIONS_DIR, 'dspy')                    # entrenamiento de DSPy
+RESULTS_DIR = os.path.join(DATA_DIR, 'results')                   # resultados guardados, por tipo
+ANSWERS_DIR = os.path.join(RESULTS_DIR, 'answers')                # respuestas del LLM, por conjunto de preguntas
+JUDGE_DIR = os.path.join(RESULTS_DIR, 'judge')                    # veredictos del juez
+REVIEW_DIR = os.path.join(RESULTS_DIR, 'human_review')            # valoraciones a mano
+RETRIEVAL_DIR = os.path.join(RESULTS_DIR, 'retrieval')            # rankings y métricas de la recuperación
+TUNING_DIR = os.path.join(RETRIEVAL_DIR, 'tuning')                # ajustes de la configuración elegida
+CONFIG_DIR = os.path.join(RESULTS_DIR, 'config')                  # umbrales y configuración elegida
+CACHE_DIR = os.path.join(RESULTS_DIR, 'cache')                    # HyDE, traducciones y re-ranking
 QUERIES_FILE = os.path.join(QUERIES_DIR, 'queries.jsonl')
 LEMMAS_FILE = os.path.join(CHUNKS_DIR, 'chunk_lemmas.jsonl')
 

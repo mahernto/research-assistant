@@ -1,7 +1,7 @@
 """Elige las mejoras de la recuperación bilingüe (R3 y R4) sobre las consultas de desarrollo.
 
     python src/tune_retrieval.py check   # los índices locales son los de la configuración congelada (sin modelos)
-    python src/tune_retrieval.py dev     # compara las variantes y escribe data/results/retrieval_config_v2.json
+    python src/tune_retrieval.py dev     # compara las variantes y escribe data/results/config/retrieval_config_v2.json
     python src/tune_retrieval.py test    # una sola vez: la configuración elegida sobre las 100 y las 54
 
 Variantes, sobre traducción (en español) + híbrida + reranking:
@@ -15,7 +15,7 @@ Reglas, fijadas antes de ejecutar:
       entre los admitidos, el de mayor recall en el contexto y, a igualdad, el menos restrictivo.
 
 Como en la evaluación congelada, el coseno es exacto sobre todos los fragmentos (la aplicación usa Chroma, HNSW).
-Las traducciones (qwen3:8b) se guardan en data/results/translations.jsonl y no se repiten.
+Las traducciones (qwen3:8b) se guardan en data/results/cache/translations.jsonl y no se repiten.
 """
 import argparse
 import csv
@@ -30,8 +30,8 @@ from tqdm.auto import tqdm
 import rag
 import utils
 
-FROZEN_FILE = os.path.join(rag.RESULTS_DIR, 'retrieval_frozen_20261227.json')
-TRANSLATIONS_FILE = os.path.join(rag.RESULTS_DIR, 'translations.jsonl')
+FROZEN_FILE = os.path.join(utils.CONFIG_DIR, 'retrieval_frozen_20261227.json')
+TRANSLATIONS_FILE = os.path.join(utils.CACHE_DIR, 'translations.jsonl')
 METRICS = ('Recall@5', 'Recall@10', 'MRR@10', 'nDCG@10')
 CONTEXT_METRICS = ('relevante en contexto', 'recall en contexto', 'artículos distintos')
 # R4: nombre -> (índice de resúmenes, título en el reranking)
@@ -187,7 +187,7 @@ def dev(backend, runner=None):
                  for lang in runs for v in VARIANTS}
 
     print('\nLínea base: comparadla con dev_v2_metricas.csv (es: «Traducción + reranking»; en: «Reranking»).')
-    write_csv(os.path.join(rag.RESULTS_DIR, 'tune_dev_metricas.csv'),
+    write_csv(os.path.join(utils.TUNING_DIR, 'tune_dev_metricas.csv'),
               [{'idioma': lang, 'variante': v, **dict(zip(METRICS, per_query[lang, v].mean(axis=0).round(6)))}
                for lang, v in per_query])
 
@@ -204,7 +204,7 @@ def dev(backend, runner=None):
                           for lang in ('es', 'en') for (_, order), rel in zip(runs[lang][chosen], relevants)]
                          ).mean(axis=0) for cap in CAPS}
     print(f'\nContexto de {rag.K} fragmentos con la variante «{chosen}» (media ES y EN):')
-    write_csv(os.path.join(rag.RESULTS_DIR, 'tune_dev_contexto.csv'),
+    write_csv(os.path.join(utils.TUNING_DIR, 'tune_dev_contexto.csv'),
               [{'máx. por artículo': cap or 'sin límite', **dict(zip(CONTEXT_METRICS, ctx[cap].round(6)))}
                for cap in CAPS])
     admitted = [cap for cap in CAPS if cap and ctx[cap][0] >= ctx[None][0] - 1e-9 and ctx[cap][2] > ctx[None][2]]
@@ -222,7 +222,7 @@ def test(backend, runner=None):
     config = rag.load_retrieval_config()
     if config == rag.RESULTS_CONFIG_DEFAULT:
         sys.exit('La configuración es la de partida (o falta ejecutar dev): no hay nada nuevo que medir en test.')
-    out = os.path.join(rag.RESULTS_DIR, 'tune_test_metricas.csv')
+    out = os.path.join(utils.TUNING_DIR, 'tune_test_metricas.csv')
     if os.path.exists(out):
         sys.exit(f'{out} ya existe: el test se ejecuta una sola vez.')
     chosen = next(v for v, flags in VARIANTS.items() if flags == (config['abstracts'], config['title_rerank']))
@@ -243,7 +243,7 @@ def test(backend, runner=None):
             if name == 'test_final':
                 rankings += [{'qid': q['qid'], 'lang': lang, 'method': 'Elegida', 'top10': r}
                              for q, (r, _) in zip(queries, runs[chosen])]
-    utils.write_jsonl(os.path.join(rag.RESULTS_DIR, 'tune_test_rankings.jsonl'), rankings)
+    utils.write_jsonl(os.path.join(utils.TUNING_DIR, 'tune_test_rankings.jsonl'), rankings)
     write_csv(out, rows)
 
 

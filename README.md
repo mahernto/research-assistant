@@ -16,15 +16,15 @@ Proyecto final de **Procesamiento del Lenguaje Natural** (Máster en IA Aplicada
 
 ## Resultados
 
-El [informe de recuperación](data/results/test_final_informe.md) recoge el test independiente de 100 consultas y la comparación histórica con los Hitos 1 y 2. Para comprobar las métricas y los intervalos a partir de los rankings guardados, ejecuta `python src/verify_retrieval.py`. La verificación no requiere modelos ni acceso al servidor.
+El [informe de recuperación](data/results/retrieval/test_100/test_final_informe.md) recoge el test independiente de 100 consultas y la comparación histórica con los Hitos 1 y 2. Para comprobar las métricas y los intervalos a partir de los rankings guardados, ejecuta `python src/verify_retrieval.py`. La verificación no requiere modelos ni acceso al servidor.
 
 La selección de mejoras de la recuperación (`src/tune_retrieval.py`), la evaluación de las respuestas y el orden de ejecución están en [PLANNING.md](PLANNING.md), sección 5.
 
-La demo y `python src/rag.py ask` traducen al inglés las consultas en español con `qwen3:8b` y aplican reranking en ambos idiomas. El generador recibe la pregunta original. La aplicación usa los fragmentos, Chroma y el [archivo de configuración](data/results/retrieval_frozen_20261227.json). Para consultar con las variantes del Hito 2, usa `--retriever hybrid` o `--retriever rerank`.
+La demo y `python src/rag.py ask` traducen al inglés las consultas en español con `qwen3:8b` y aplican reranking en ambos idiomas. El generador recibe la pregunta original. La aplicación usa los fragmentos, Chroma y el [archivo de configuración](data/results/config/retrieval_frozen_20261227.json). Para consultar con las variantes del Hito 2, usa `--retriever hybrid` o `--retriever rerank`.
 
 El test final calculó el coseno exacto sobre todos los fragmentos. En la aplicación, Chroma recupera los 1.000 vecinos más próximos con HNSW. La búsqueda híbrida combina esos resultados con BM25 y el reranker reordena los primeros 50 fragmentos.
 
-Si la traducción falla o llega vacía, el sistema registra un aviso y busca con la pregunta original. La demo y `ask --threshold` usan el [umbral bilingüe](data/results/abstention_threshold_bilingual.json) calibrado sobre los 32 pares de `abstention_calibration.jsonl` y `abstention_calibration_es.jsonl`. El comando `python -m unittest discover -s tests -v` comprueba el flujo sin servidor.
+Si la traducción falla o llega vacía, el sistema registra un aviso y busca con la pregunta original. La demo y `ask --threshold` usan el [umbral bilingüe](data/results/config/abstention_threshold_bilingual.json) calibrado sobre los 32 pares de `abstention_calibration.jsonl` y `abstention_calibration_es.jsonl`. El comando `python -m unittest discover -s tests -v` comprueba el flujo sin servidor.
 
 ### Comparación con los Hitos 1 y 2, no independiente
 
@@ -113,7 +113,7 @@ python src/dspy_rag.py report            # comparación con el prompt manual
 python app.py                            # demo de chat en http://127.0.0.1:7860
 ```
 
-Todas las llamadas al LLM se guardan en `data/results/` y se reanudan si el servidor falla. Después de `run` hay que valorar a mano las 25 respuestas de `data/results/review_*.csv` (columnas `humano_faithfulness`: F/P/U y `humano_relevance`: R/P/I) para validar el juez. Detalle en [MILESTONE_2.md](milestone2/MILESTONE_2.md).
+Todas las llamadas al LLM se guardan en `data/results/` y se reanudan si el servidor falla. Después de `run` hay que valorar a mano las 25 respuestas de `data/results/human_review/review_*.csv` (columnas `humano_faithfulness`: F/P/U y `humano_relevance`: R/P/I) para validar el juez. Detalle en [MILESTONE_2.md](milestone2/MILESTONE_2.md).
 
 ## Estructura del repositorio
 
@@ -160,7 +160,21 @@ research-assistant/
     │       └── dspy_train_es.jsonl    # 9 en español para entrenar DSPy (no son test)
     ├── embeddings/bge-m3.npy          # embeddings de los fragmentos                     [no git]
     ├── chroma/                        # base vectorial                                   [no git]
-    ├── results/                       # respuestas, juicios, HyDE, re-ranking y revisión  [git]
+    ├── results/                       # resultados guardados, por tipo                  [git]
+    │   ├── answers/                   # respuestas del LLM, en las mismas carpetas que las preguntas
+    │   │   ├── queries/               # a las 54 consultas, en inglés y español
+    │   │   ├── research_lines/        # a las líneas de investigación
+    │   │   ├── abstention/            # a las preguntas sin respuesta
+    │   │   └── temperature/           # prueba de temperatura (0, 0,2 y 0,7)
+    │   ├── judge/                     # veredictos del juez
+    │   ├── human_review/              # valoraciones a mano
+    │   ├── retrieval/                 # métricas de la recuperación e idioma de los artículos
+    │   │   ├── test_100/              # test adicional de 100 consultas
+    │   │   ├── test_54/               # test principal de 54 consultas
+    │   │   ├── dev_40/                # desarrollo: elección del método
+    │   │   └── tuning/                # ajustes: resúmenes, títulos y fragmentos por artículo
+    │   ├── config/                    # umbrales, configuración de la recuperación y programa DSPy
+    │   └── cache/                     # HyDE, traducciones y re-ranking, para no repetirlos
     ├── chunks/
     │   ├── <tema>.jsonl               # todos los fragmentos válidos de cada paper       [no git]
     │   └── chunk_lemmas.jsonl         # caché de lemas de spaCy                          [no git]
@@ -169,6 +183,8 @@ research-assistant/
     ├── candidates.jsonl               # candidatos de la API de arXiv                    [no git]
     └── smoke/                         # salidas del modo SMOKE_TEST                      [no git]
 ```
+
+En `results/`, el nombre del archivo indica el sistema: `hybrid` es el entregado en el Hito 2, `bilingual` el actual (traducción y re-ranking) y `dspy-…` los programas DSPy.
 
 `<tema>` es `av`, `rl`, `nlp`, `nn` o `dl`. Los archivos `[no git]` se regeneran con `src/corpus_builder.py` o con el notebook.
 

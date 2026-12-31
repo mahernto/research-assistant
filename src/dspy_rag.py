@@ -14,7 +14,7 @@ trazas que superan la métrica; el programa compilado los incluye en su prompt.
 - LLM: DSPy llama al servidor de la UC3M a través de rag.chat (misma clave, temperatura 0, think=False), con una
   ventana de 16 384 tokens porque los demos incluyen sus documentos.
 
-    python src/dspy_rag.py compile    # optimiza y guarda data/results/dspy_<modelo>_<recuperación>_k5.json
+    python src/dspy_rag.py compile    # optimiza y guarda data/results/config/dspy_<modelo>_<recuperación>_k5.json
     python src/dspy_rag.py run        # respuestas a los conjuntos de test sin optimizar y compilado
     python src/dspy_rag.py report     # tabla comparativa con el prompt manual
 """
@@ -178,7 +178,7 @@ def trainset():
 # Compilación y adaptador con la interfaz de rag.RAG (para reutilizar la ejecución y la evaluación)
 # --------------------------------------------------------------------------------------------------
 def program_path(model=rag.LLM_MODEL, retriever=rag.RETRIEVER, k=rag.K):
-    return os.path.join(rag.RESULTS_DIR, f'dspy_{rag.run_tag(model=model, k=k, retriever=retriever)}.json')
+    return os.path.join(utils.CONFIG_DIR, f'dspy_{rag.run_tag(model=model, k=k, retriever=retriever)}.json')
 
 
 def compile_program(retriever, path=None, max_demos=MAX_DEMOS):
@@ -226,7 +226,7 @@ class DSPySystem:
 
 
 def answers_path(name, variant, model=rag.LLM_MODEL, retriever=rag.RETRIEVER, k=rag.K):
-    return os.path.join(rag.RESULTS_DIR, f'answers_{name}_{variant}_{rag.run_tag(model=model, k=k, retriever=retriever)}.jsonl')
+    return os.path.join(rag.answers_dir(name), f'answers_{name}_{variant}_{rag.run_tag(model=model, k=k, retriever=retriever)}.jsonl')
 
 
 def run_variant(system):

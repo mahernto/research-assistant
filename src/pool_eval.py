@@ -1,6 +1,6 @@
 """Juicios de relevancia agrupados (pooling): cada consulta de test solo tiene un relevante etiquetado.
 
-    python src/pool_eval.py export   # hoja data/results/pool_review.csv, para rellenar a mano
+    python src/pool_eval.py export   # hoja data/results/human_review/pool_review.csv, para rellenar a mano
     python src/pool_eval.py score    # métricas con los juicios (recall agrupado = cobertura documental)
 
 Se toman N_QUERIES consultas de test_final al azar (semilla 42) y se juntan los 10 primeros artículos de los
@@ -20,7 +20,7 @@ import tune_retrieval as T
 import utils
 
 N_QUERIES, SEED = 15, 42
-SHEET = os.path.join(rag.RESULTS_DIR, 'pool_review.csv')
+SHEET = os.path.join(utils.REVIEW_DIR, 'pool_review.csv')
 POOL = [('es', 'Traducción + reranking'), ('es', 'Reranking'), ('es', 'Denso'), ('en', 'Reranking'),
         ('es', 'Elegida'), ('en', 'Elegida')]          # «Elegida»: solo si se ha ejecutado tune_retrieval.py test
 COLUMNS = ['qid', 'consulta', 'doc_id', 'titulo', 'resumen', 'relevante', 'notas']
@@ -29,8 +29,8 @@ COLUMNS = ['qid', 'consulta', 'doc_id', 'titulo', 'resumen', 'relevante', 'notas
 def load_rankings():
     """{(idioma, método): {qid: top10}}"""
     out = {}
-    for name in ('test_final_rankings.jsonl', 'tune_test_rankings.jsonl'):
-        for r in rag._read(os.path.join(rag.RESULTS_DIR, name)):
+    for name in ('test_100/test_final_rankings.jsonl', 'tuning/tune_test_rankings.jsonl'):
+        for r in rag._read(os.path.join(utils.RETRIEVAL_DIR, name)):
             out.setdefault((r['lang'], r['method']), {})[r['qid']] = r['top10']
     return out
 
@@ -80,7 +80,7 @@ def score():
         table.append(row)
     print(f"Relevantes por consulta: {np.mean([len(v) for v in pooled.values()]):.1f}. Los métodos que no están en "
           'el pool salen perjudicados (lo no juzgado cuenta como no relevante).')
-    T.write_csv(os.path.join(rag.RESULTS_DIR, 'pool_metricas.csv'), table)
+    T.write_csv(os.path.join(utils.RETRIEVAL_DIR, 'pool_metricas.csv'), table)
 
 
 if __name__ == '__main__':
