@@ -35,7 +35,11 @@ PROJECT_DIR = corpus_builder.PROJECT_ROOT
 DATA_DIR = os.path.join(PROJECT_DIR, 'data')
 MANIFEST_FILE = os.path.join(DATA_DIR, 'corpus.jsonl')
 CHUNKS_DIR = os.path.join(DATA_DIR, 'chunks')
-QUERIES_DIR = os.path.join(DATA_DIR, 'queries')
+QUESTIONS_DIR = os.path.join(DATA_DIR, 'queries')                 # todas las preguntas, por tipo
+QUERIES_DIR = os.path.join(QUESTIONS_DIR, 'queries')              # consultas de búsqueda: test, desarrollo y test final
+LINES_DIR = os.path.join(QUESTIONS_DIR, 'research_lines')         # líneas de investigación
+ABSTENTION_DIR = os.path.join(QUESTIONS_DIR, 'abstention')        # sin respuesta (test) y calibración del umbral
+DSPY_DIR = os.path.join(QUESTIONS_DIR, 'dspy')                    # entrenamiento de DSPy
 QUERIES_FILE = os.path.join(QUERIES_DIR, 'queries.jsonl')
 LEMMAS_FILE = os.path.join(CHUNKS_DIR, 'chunk_lemmas.jsonl')
 

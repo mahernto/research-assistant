@@ -52,8 +52,8 @@ assert set(TOPIC_DIRS) == set(TOPICS), 'TOPIC_DIRS y TOPICS deben tener los mism
 # Rutas, relativas a la raíz del proyecto (la carpeta que contiene src/ y data/)
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST_REL = os.path.join('data', 'corpus.jsonl')
-QUERY_FILES_REL = (os.path.join('data', 'queries', 'queries.jsonl'),
-                   os.path.join('data', 'queries', 'candidate_queries.jsonl'))
+QUERY_FILES_REL = (os.path.join('data', 'queries', 'queries', 'queries.jsonl'),
+                   os.path.join('data', 'queries', 'queries', 'candidate_queries.jsonl'))
 
 
 def read_jsonl(path):

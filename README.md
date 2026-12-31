@@ -139,15 +139,25 @@ research-assistant/
 │   └── dspy_rag.py                    # el asistente como programa DSPy y su optimización [git]
 └── data/
     ├── corpus.jsonl                   # los 4 000 papers del corpus (metadatos)          [git]
-    ├── queries/
-    │   ├── candidate_queries.jsonl    # las 60 consultas candidatas del LLM              [git]
-    │   ├── queries.jsonl              # consultas de evaluación finales (≥ 30)           [git]
-    │   ├── queries_review.csv         # documentación de la revisión de las consultas    [git]
-    │   ├── queries_es.jsonl           # las 54 consultas traducidas al español (Hito 2)   [git]
-    │   ├── research_lines.jsonl       # 15 líneas de investigación: diferencias (Hito 2)  [git]
-    │   ├── abstention.jsonl           # 18 preguntas sin respuesta en la colección       [git]
-    │   ├── abstention_calibration.jsonl # calibración del umbral (no es test)            [git]
-    │   └── dspy_train_es.jsonl        # entrenamiento de DSPy en español (no es test)     [git]
+    ├── queries/                       # preguntas, por tipo                              [git]
+    │   ├── queries/
+    │   │   ├── queries.jsonl          # test principal: 54 consultas en inglés (Hito 1)
+    │   │   ├── queries_es.jsonl       # las mismas 54 en español (Hito 2)
+    │   │   ├── candidate_queries.jsonl # las 60 candidatas del LLM
+    │   │   ├── queries_review.csv     # revisión de las candidatas
+    │   │   ├── dev.jsonl              # desarrollo: 40 consultas para elegir la configuración
+    │   │   ├── dev_qrels_v2.json      # artículos relevantes de desarrollo
+    │   │   ├── test_final.jsonl       # test adicional: 100 consultas (solo recuperación)
+    │   │   └── test_final.sha256      # huella del test adicional
+    │   ├── research_lines/
+    │   │   ├── research_lines.jsonl   # 15 líneas de investigación: diferencias
+    │   │   └── research_lines_extra.jsonl # otras 15, posteriores al Hito 2
+    │   ├── abstention/
+    │   │   ├── abstention.jsonl       # test: 18 preguntas sin respuesta, en inglés salvo 2
+    │   │   ├── abstention_es.jsonl    # test: 18 preguntas sin respuesta, en español
+    │   │   └── abstention_calibration{,_es}.jsonl # 32 + 32 para fijar el umbral (no son test)
+    │   └── dspy/
+    │       └── dspy_train_es.jsonl    # 9 en español para entrenar DSPy (no son test)
     ├── embeddings/bge-m3.npy          # embeddings de los fragmentos                     [no git]
     ├── chroma/                        # base vectorial                                   [no git]
     ├── results/                       # respuestas, juicios, HyDE, re-ranking y revisión  [git]
@@ -182,7 +192,7 @@ Con `data/corpus.jsonl` ya presente, el modo por defecto conserva esa selección
  "n_chunks_doc": 35, "topic": "nlp", "n_words": 300, "text": "HyGRAIL: Cost-Aware and ..."}
 ```
 
-**`data/queries/queries.jsonl`**: el conjunto de test de todo el proyecto (se reutiliza en los Hitos 2 y 3), en el formato del enunciado más el fragmento que se dio al LLM para generar la consulta.
+**`data/queries/queries/queries.jsonl`**: el conjunto de test de todo el proyecto (se reutiliza en los Hitos 2 y 3), en el formato del enunciado más el fragmento que se dio al LLM para generar la consulta.
 
 ```json
 {"qid": "q01", "query": "...", "relevant_ids": ["doc_2504.03160"], "source_chunk": "doc_2504.03160_c23"}

@@ -60,11 +60,11 @@ Q = utils.QUERIES_DIR
 SETS = {   # conjunto -> (fichero, ¿tiene respuesta en la colección?)
     'queries': (os.path.join(Q, 'queries.jsonl'), True),                # las 54 del Hito 1, en inglés
     'queries_es': (os.path.join(Q, 'queries_es.jsonl'), True),          # las mismas 54 traducidas al español
-    'research_lines': (os.path.join(Q, 'research_lines.jsonl'), True),  # 15 líneas de investigación: diferencias
-    'abstention': (os.path.join(Q, 'abstention.jsonl'), False),         # 18 sin respuesta en la colección
-    'abstention_es': (os.path.join(Q, 'abstention_es.jsonl'), False),   # 18 sin respuesta, en español
+    'research_lines': (os.path.join(utils.LINES_DIR, 'research_lines.jsonl'), True),  # 15 líneas de investigación: diferencias
+    'abstention': (os.path.join(utils.ABSTENTION_DIR, 'abstention.jsonl'), False),         # 18 sin respuesta en la colección
+    'abstention_es': (os.path.join(utils.ABSTENTION_DIR, 'abstention_es.jsonl'), False),   # 18 sin respuesta, en español
 }
-CALIBRATION_FILE = os.path.join(Q, 'abstention_calibration.jsonl')      # no es de test: solo fija el umbral
+CALIBRATION_FILE = os.path.join(utils.ABSTENTION_DIR, 'abstention_calibration.jsonl')      # no es de test: solo fija el umbral
 
 SYSTEM_PROMPT = """You are a research assistant over a collection of arXiv papers. The user asks for papers on a topic \
 or describes their own research line. You answer ONLY with the papers inside <documents>; each passage starts with \
@@ -464,7 +464,7 @@ def calibrate_bilingual(system):
     scores = {}
     positive, negative = [], []
     for lang, name in [('en', 'abstention_calibration.jsonl'), ('es', 'abstention_calibration_es.jsonl')]:
-        for row in utils.read_jsonl(os.path.join(Q, name)):
+        for row in utils.read_jsonl(os.path.join(utils.ABSTENTION_DIR, name)):
             text = system.search_query(row['query'], lang)
             score = top_cosine(system.retriever, text)
             scores[row['qid']] = score
@@ -669,7 +669,7 @@ def temperature_queries(limit=None):
     rows = [{**q, 'answerable': True} for q in dev]
     rows += [{**q, 'qid': f"{q['qid']}_en", 'query': q['query_en'], 'lang': 'en', 'answerable': True} for q in dev]
     for lang, name in [('en', 'abstention_calibration.jsonl'), ('es', 'abstention_calibration_es.jsonl')]:
-        rows += [{**q, 'lang': lang} for q in utils.read_jsonl(os.path.join(Q, name)) if not q['answerable']]
+        rows += [{**q, 'lang': lang} for q in utils.read_jsonl(os.path.join(utils.ABSTENTION_DIR, name)) if not q['answerable']]
     return rows
 
 

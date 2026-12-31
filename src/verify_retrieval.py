@@ -11,7 +11,7 @@ import utils
 
 
 ROOT = Path(__file__).resolve().parents[1]
-QUERIES = ROOT / 'data/queries'
+QUERIES = ROOT / 'data/queries/queries'
 RESULTS = ROOT / 'data/results'
 METRICS = ('Recall@5', 'Recall@10', 'MRR@10', 'nDCG@10')
 METHODS = ('TF-IDF', 'BM25', 'Denso', 'Híbrido', 'Reranking',

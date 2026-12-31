@@ -211,7 +211,7 @@ def dev(backend, runner=None):
     cap = max(admitted, key=lambda c: (round(ctx[c][1], 9), round(ctx[c][0], 9), c)) if admitted else None
 
     config = {'abstracts': VARIANTS[chosen][0], 'title_rerank': VARIANTS[chosen][1], 'max_per_doc': cap,
-              'dataset': 'data/queries/dev_qrels_v2.json (ampliada_v2)',
+              'dataset': 'data/queries/queries/dev_qrels_v2.json (ampliada_v2)',
               'ndcg_delta_vs_base': {v: [round(float(x), 6) for x in i] for v, i in intervals.items()}}
     with open(rag.RETRIEVAL_FILE, 'w', encoding='utf-8') as f:
         json.dump(config, f, indent=2, ensure_ascii=False)

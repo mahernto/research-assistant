@@ -35,7 +35,7 @@ import utils
 
 NUM_CTX = 16384            # los demos llevan sus 5 documentos: con 2 demos el prompt ronda los 9 000 tokens
 MAX_DEMOS = 2              # demos que puede añadir BootstrapFewShot
-TRAIN_FILES = [rag.CALIBRATION_FILE, os.path.join(utils.QUERIES_DIR, 'dspy_train_es.jsonl')]
+TRAIN_FILES = [rag.CALIBRATION_FILE, os.path.join(utils.DSPY_DIR, 'dspy_train_es.jsonl')]
 VARIANTS = ('dspy-zeroshot', 'dspy-compiled')
 
 
